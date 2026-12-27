@@ -25,7 +25,7 @@ if (USE_PG) {
   ['sslmode', 'channel_binding'].forEach(k => u.searchParams.delete(k));
   pool = new (require('pg').Pool)({ connectionString: u.toString(), ssl: { rejectUnauthorized: false }, max: 4 });
 }
-let db = { usuarios: [], servicios: [], validaciones: [], config: {} }, pend = false, guardando = false;
+let db = { usuarios: [], servicios: [], validaciones: [], material: [], salidas: [], traslados: [], inventario: [], comisiones: {}, config: {} }, pend = false, guardando = false;
 async function volcar() {
   guardando = true;
   while (pend) {
@@ -73,7 +73,7 @@ function conf() {
 const ADMIN_USER = limpia(process.env.ADMIN_USER || 'cesar.admin').toLowerCase(), ENV_PASS = limpia(process.env.ADMIN_PASS);
 let SECRET = process.env.JWT_SECRET || '';
 function sembrar() {
-  db.usuarios = db.usuarios || []; db.servicios = db.servicios || []; db.validaciones = db.validaciones || []; db.config = db.config || {};
+  db.usuarios = db.usuarios || []; db.servicios = db.servicios || []; db.validaciones = db.validaciones || []; db.material = db.material || []; db.salidas = db.salidas || []; db.traslados = db.traslados || []; db.inventario = db.inventario || []; db.comisiones = db.comisiones || {}; db.config = db.config || {};
   if (!SECRET) { db.secret = db.secret || crypto.randomBytes(32).toString('hex'); SECRET = db.secret; }
   if (ENV_PASS) {
     const hash = bcrypt.hashSync(ENV_PASS, 10), c = db.usuarios.find(u => u.usuario === ADMIN_USER);
@@ -128,7 +128,7 @@ app.get('/logo', async (req, res) => {
 app.get('/firmar/:token', (req, res) => res.sendFile(path.join(__dirname, 'public', 'firmar.html')));
 app.use(express.static(path.join(__dirname, 'public')));
 
-app.get('/api/version', (req, res) => res.json({ version: '5.3', app: conf().nombre }));
+app.get('/api/version', (req, res) => res.json({ version: '5.4', app: conf().nombre }));
 const geotabCfg = () => process.env.GEOTAB_DATABASE && process.env.GEOTAB_USER && process.env.GEOTAB_PASSWORD
   ? { server: process.env.GEOTAB_SERVER, database: limpia(process.env.GEOTAB_DATABASE), user: limpia(process.env.GEOTAB_USER), password: limpia(process.env.GEOTAB_PASSWORD) } : null;
 app.get('/api/config', (req, res) => { const c = conf(); ok(res, { ...c, estadosCheck: L.ESTADOS_CHECK, combustible: L.COMBUSTIBLE, motivos: L.MOTIVOS, elecItems: L.ELEC, categorias: L.CATEGORIAS, geotab: !!geotabCfg() }); });
@@ -312,6 +312,166 @@ app.get('/api/reglas-arnes', auth, rol('coord'), (req, res) => ok(res, { reglas:
 app.put('/api/reglas-arnes', auth, rol('coord'), (req, res) => {
   db.config = db.config || {}; db.config.reglasArnes = L.reglasValidas(req.body.reglas); save(); ok(res, { reglas: db.config.reglasArnes });
 });
+
+// ---------- Material por regresar (lo que el técnico trae de vuelta a almacén) ----------
+const CONDICION = ['Sin usar', 'Usado', 'Dañado'];
+app.get('/api/material', auth, rol('coord', 'tec', 'soporte'), (req, res) => {
+  const l = req.u.rol === 'tec' ? db.material.filter(m => nm(m.tecnico) === nm(req.u.nombre)) : db.material;
+  ok(res, { material: l.slice().reverse() });
+});
+app.post('/api/material', auth, rol('tec', 'coord'), (req, res) => {
+  const b = req.body || {}, folio = t(b.folio), s = folio ? db.servicios.find(x => nm(x.folio) === nm(folio)) : null;
+  if (folio && !s) return bad(res, 404, 'Servicio no encontrado');
+  if (s && req.u.rol === 'tec' && nm(s.tecnico) !== nm(req.u.nombre)) return bad(res, 403, 'Ese servicio no está asignado a ti');
+  const items = (Array.isArray(b.items) ? b.items : []).map(i => ({ material: t(i && i.material).slice(0, 80), cant: Math.max(1, Math.min(9999, parseInt(i && i.cant, 10) || 1)),
+    condicion: CONDICION.includes(t(i && i.condicion)) ? t(i.condicion) : 'Sin usar', unidad: t(i && i.unidad).slice(0, 40) })).filter(i => i.material).slice(0, 30);
+  if (!items.length) return bad(res, 400, 'Escribe al menos un material');
+  const fecha = /^\d{4}-\d{2}-\d{2}$/.test(t(b.fecha)) ? t(b.fecha) : new Date(Date.now() - 6 * 3600e3).toISOString().slice(0, 10);
+  const tecnico = req.u.rol === 'coord' && t(b.tecnico) ? t(b.tecnico) : req.u.nombre;
+  db.material.push({ id: crypto.randomBytes(5).toString('hex'), tecnico, folio: s ? s.folio : '', cliente: s ? s.cliente : '', fecha, items, notas: t(b.notas).slice(0, 500), estado: 'Por entregar', creadoEn: Date.now() });
+  save(); ok(res);
+});
+app.put('/api/material/:id/recibir', auth, rol('coord'), (req, res) => {
+  const m = db.material.find(x => x.id === req.params.id);
+  if (!m) return bad(res, 404, 'Registro no encontrado');
+  Object.assign(m, { estado: 'Recibido', recibidoPor: req.u.nombre, recibidoEn: Date.now() }); save(); ok(res);
+});
+app.delete('/api/material/:id', auth, rol('coord', 'tec'), (req, res) => {
+  const m = db.material.find(x => x.id === req.params.id);
+  if (!m) return bad(res, 404, 'Registro no encontrado');
+  if (req.u.rol === 'tec' && (nm(m.tecnico) !== nm(req.u.nombre) || m.estado !== 'Por entregar')) return bad(res, 403, 'Solo puedes borrar tus registros que aún no se reciben');
+  db.material = db.material.filter(x => x !== m); save(); ok(res);
+});
+
+// ---------- Evidencias: fotos de salidas en falso y comprobantes de traslados ----------
+app.get('/ev/:nombre', async (req, res) => {
+  const n = req.params.nombre; if (!/^ev_[a-f0-9]{24}\.jpg$/.test(n)) return res.status(404).end();
+  let b = null; try { b = await blobGet(n); } catch (e) {}
+  if (!b) return res.status(404).end();
+  res.set('Cache-Control', 'private, max-age=86400').type('image/jpeg').send(b);
+});
+async function guardaFotos(files, max = 8) {
+  const out = [];
+  for (const f of (files || []).slice(0, max)) { if (!/^image\//.test(f.mimetype || '')) continue; const n = `ev_${crypto.randomBytes(12).toString('hex')}.jpg`; await blobPut(n, f.buffer); out.push('/ev/' + n); }
+  return out;
+}
+const borraFotos = async l => { for (const u of (l || [])) await blobDel(String(u).replace('/ev/', '')); };
+const fechaISO = v => /^\d{4}-\d{2}-\d{2}$/.test(t(v)) ? t(v) : new Date(Date.now() - 6 * 3600e3).toISOString().slice(0, 10);
+const deQuien = (req, b) => req.u.rol === 'coord' && t(b.tecnico) ? t(b.tecnico) : req.u.nombre;
+const servDe = (req, folio) => {   // servicio opcional ligado al registro; el técnico solo puede usar los suyos
+  if (!t(folio)) return { s: null };
+  const s = db.servicios.find(x => nm(x.folio) === nm(folio));
+  if (!s) return { err: [404, 'Servicio no encontrado'] };
+  if (req.u.rol === 'tec' && nm(s.tecnico) !== nm(req.u.nombre)) return { err: [403, 'Ese servicio no está asignado a ti'] };
+  return { s };
+};
+const mios = (req, l) => req.u.rol === 'tec' ? l.filter(x => nm(x.tecnico) === nm(req.u.nombre)) : l;
+
+// ---------- Salidas en falso (el cliente canceló o no se pudo atender) ----------
+const MOT_SF = ['El cliente canceló el servicio', 'El cliente no estaba', 'La unidad no estaba disponible', 'Otro'];
+app.get('/api/salidas', auth, rol('coord', 'tec', 'soporte'), (req, res) => ok(res, { salidas: mios(req, db.salidas).slice().reverse(), motivos: MOT_SF }));
+app.post('/api/salidas', auth, rol('tec', 'coord'), up.any(), async (req, res) => {
+  try {
+    const b = req.body || {}, r = servDe(req, b.folio); if (r.err) return bad(res, ...r.err);
+    const s = r.s, motivo = MOT_SF.includes(t(b.motivo)) ? t(b.motivo) : MOT_SF[0];
+    if (!s && !t(b.cliente)) return bad(res, 400, 'Elige el servicio o escribe el cliente');
+    if (motivo === 'Otro' && !t(b.comentario)) return bad(res, 400, 'Explica qué pasó en el comentario');
+    const fotos = await guardaFotos(req.files);
+    db.salidas.push({ id: crypto.randomBytes(5).toString('hex'), tecnico: deQuien(req, b), folio: s ? s.folio : '', cliente: s ? s.cliente : t(b.cliente).slice(0, 80), lugar: s ? [s.lugar, s.ciudad].filter(Boolean).join(', ') : t(b.lugar).slice(0, 120),
+      fecha: fechaISO(b.fecha), motivo, quien: t(b.quien).slice(0, 120), comentario: t(b.comentario).slice(0, 600), fotos, creadoEn: Date.now() });
+    save(); ok(res);
+  } catch (e) { console.error(e); bad(res, 500, 'No se pudo guardar: ' + e.message); }
+});
+app.delete('/api/salidas/:id', auth, rol('coord', 'tec'), async (req, res) => {
+  const x = db.salidas.find(v => v.id === req.params.id); if (!x) return bad(res, 404, 'Registro no encontrado');
+  const c = (db.comisiones || {})['f:' + x.id];
+  if (req.u.rol === 'tec' && (nm(x.tecnico) !== nm(req.u.nombre) || (c && c.estado !== 'Por validar'))) return bad(res, 403, 'Ya no puedes borrar este registro; pídeselo a tu coordinador');
+  await borraFotos(x.fotos); db.salidas = db.salidas.filter(v => v !== x); delete db.comisiones['f:' + x.id]; save(); ok(res);
+});
+
+// ---------- Traslados: vehículo, viáticos e insumos ----------
+const VEHICULOS = ['Vehículo de la empresa', 'Vehículo propio', 'Autobús', 'Avión', 'Taxi / app', 'Otro'];
+const CONCEPTOS = ['Gasolina', 'Casetas', 'Hospedaje', 'Alimentos', 'Insumos', 'Estacionamiento', 'Pasajes', 'Otro'];
+const EST_TR = ['Por revisar', 'Aprobado', 'Rechazado'];
+app.get('/api/traslados', auth, rol('coord', 'tec', 'soporte'), (req, res) => ok(res, { traslados: mios(req, db.traslados).slice().reverse(), vehiculos: VEHICULOS, conceptos: CONCEPTOS }));
+app.post('/api/traslados', auth, rol('tec', 'coord'), up.any(), async (req, res) => {
+  try {
+    const b = req.body || {}, r = servDe(req, b.folio); if (r.err) return bad(res, ...r.err);
+    let g = []; try { g = JSON.parse(b.gastos || '[]'); } catch (e) {}
+    const gastos = (Array.isArray(g) ? g : []).map(x => ({ concepto: CONCEPTOS.includes(t(x && x.concepto)) ? t(x.concepto) : 'Otro', monto: Math.round(Math.max(0, parseFloat(x && x.monto) || 0) * 100) / 100, nota: t(x && x.nota).slice(0, 120) }))
+      .filter(x => x.monto > 0).slice(0, 40);
+    if (!t(b.destino)) return bad(res, 400, 'Escribe a dónde fue el traslado');
+    const vehiculo = VEHICULOS.includes(t(b.vehiculo)) ? t(b.vehiculo) : VEHICULOS[0];
+    const fotos = await guardaFotos(req.files, 12);
+    db.traslados.push({ id: crypto.randomBytes(5).toString('hex'), tecnico: deQuien(req, b), fecha: fechaISO(b.fecha), vehiculo, placas: t(b.placas).toUpperCase().slice(0, 40), km: Math.max(0, parseInt(b.km, 10) || 0) || '',
+      origen: t(b.origen).slice(0, 80), destino: t(b.destino).slice(0, 80), folio: r.s ? r.s.folio : '', cliente: r.s ? r.s.cliente : '',
+      gastos, total: Math.round(gastos.reduce((a, x) => a + x.monto, 0) * 100) / 100, notas: t(b.notas).slice(0, 600), fotos, estado: 'Por revisar', creadoEn: Date.now() });
+    save(); ok(res);
+  } catch (e) { console.error(e); bad(res, 500, 'No se pudo guardar: ' + e.message); }
+});
+app.put('/api/traslados/:id/estado', auth, rol('coord'), (req, res) => {
+  const x = db.traslados.find(v => v.id === req.params.id), e = t(req.body.estado);
+  if (!x) return bad(res, 404, 'Registro no encontrado'); if (!EST_TR.includes(e)) return bad(res, 400, 'Estado no válido');
+  Object.assign(x, { estado: e, comentario: t(req.body.comentario).slice(0, 300), revisadoPor: req.u.nombre, revisadoEn: Date.now() }); save(); ok(res);
+});
+app.delete('/api/traslados/:id', auth, rol('coord', 'tec'), async (req, res) => {
+  const x = db.traslados.find(v => v.id === req.params.id); if (!x) return bad(res, 404, 'Registro no encontrado');
+  if (req.u.rol === 'tec' && (nm(x.tecnico) !== nm(req.u.nombre) || x.estado !== 'Por revisar')) return bad(res, 403, 'Solo puedes borrar tus traslados que aún no se revisan');
+  await borraFotos(x.fotos); db.traslados = db.traslados.filter(v => v !== x); save(); ok(res);
+});
+
+// ---------- Comisiones: cada servicio completado y cada salida en falso; el coordinador valida el monto ----------
+const EST_COM = ['Por validar', 'Validada', 'Pagada'];
+const dmy = iso => String(iso || '').split('-').reverse().join('/');
+function comisiones(u) {
+  const c = db.comisiones || {}, l = [], ve = x => u.rol !== 'tec' || nm(x.tecnico) === nm(u.nombre);
+  db.servicios.filter(s => s.estatus === 'Completado' && ve(s)).forEach(s => l.push({ clave: 's:' + s.folio, tipo: 'Servicio', folio: s.folio, cliente: s.cliente, motivo: s.motivo, fecha: s.fecha, tecnico: s.tecnico, orden: s.completadoEn || 0 }));
+  db.salidas.filter(ve).forEach(x => l.push({ clave: 'f:' + x.id, tipo: 'Salida en falso', folio: x.folio, cliente: x.cliente, motivo: x.motivo, fecha: dmy(x.fecha), tecnico: x.tecnico, orden: x.creadoEn || 0 }));
+  return l.map(x => { const k = c[x.clave] || {}, estado = EST_COM.includes(k.estado) ? k.estado : 'Por validar', oculto = u.rol === 'tec' && estado === 'Por validar';
+    return { ...x, estado, monto: oculto ? null : (k.monto ?? null), nota: oculto ? '' : (k.nota || ''), validadoPor: k.por || '', validadoEn: k.en || null }; })
+    .sort((a, b) => b.orden - a.orden);
+}
+app.get('/api/comisiones', auth, rol('coord', 'tec'), (req, res) => ok(res, { comisiones: comisiones(req.u) }));
+app.put('/api/comisiones', auth, rol('coord'), (req, res) => {
+  const b = req.body || {}, clave = t(b.clave), estado = t(b.estado);
+  if (!comisiones(req.u).some(x => x.clave === clave)) return bad(res, 404, 'Comisión no encontrada');
+  if (!EST_COM.includes(estado)) return bad(res, 400, 'Estado no válido');
+  const monto = t(b.monto) === '' ? null : Math.round(parseFloat(b.monto) * 100) / 100;
+  if (monto != null && !(monto >= 0)) return bad(res, 400, 'El monto debe ser un número');
+  if (estado !== 'Por validar' && monto == null) return bad(res, 400, 'Escribe el monto antes de validar');
+  db.comisiones[clave] = { monto, estado, nota: t(b.nota).slice(0, 200), por: req.u.nombre, en: Date.now() }; save(); ok(res);
+});
+
+// ---------- Almacén: stock por técnico (lo da de alta el coordinador) ----------
+const TIPOS_INV = ['GO9', 'SIM', 'Cámara', 'Arnés', 'IOX', 'Otro'], EST_SIM = ['Sin activar', 'En activación', 'Activa'], EST_INV = ['Disponible', 'Instalado', 'Dañado', 'Devuelto'];
+app.get('/api/inventario', auth, rol('coord', 'tec', 'soporte'), (req, res) => ok(res, { inventario: mios(req, db.inventario), tipos: TIPOS_INV, estadosSim: EST_SIM, estados: EST_INV }));
+app.post('/api/inventario', auth, rol('coord'), (req, res) => {
+  const b = req.body || {}, tecnico = t(b.tecnico), tipo = TIPOS_INV.includes(t(b.tipo)) ? t(b.tipo) : 'Otro';
+  if (!tecnico) return bad(res, 400, 'Elige el técnico');
+  const base = { tecnico, tipo, descripcion: t(b.descripcion).slice(0, 80), estado: 'Disponible', ...(tipo === 'SIM' ? { estadoSim: EST_SIM.includes(t(b.estadoSim)) ? t(b.estadoSim) : 'Sin activar' } : {}), creadoEn: Date.now(), por: req.u.nombre };
+  const series = [...new Set(String(b.series || '').split(/[\n,;]+/).map(x => nm(x).replace(/\s+/g, '')).filter(Boolean))].slice(0, 500);
+  let n = 0; const rep = [];
+  if (series.length) series.forEach(serie => {
+    if (db.inventario.some(i => nm(i.serie) === serie && i.estado === 'Disponible')) return rep.push(serie);
+    db.inventario.push({ id: crypto.randomBytes(5).toString('hex'), ...base, serie, cantidad: 1 }); n++;
+  });
+  else {
+    const cantidad = Math.max(1, Math.min(99999, parseInt(b.cantidad, 10) || 1));
+    if (!base.descripcion && tipo === 'Otro') return bad(res, 400, 'Escribe qué material es');
+    db.inventario.push({ id: crypto.randomBytes(5).toString('hex'), ...base, serie: '', cantidad }); n = 1;
+  }
+  save(); ok(res, { agregados: n, repetidas: rep });
+});
+app.put('/api/inventario/:id', auth, rol('coord'), (req, res) => {
+  const i = db.inventario.find(x => x.id === req.params.id), b = req.body || {}; if (!i) return bad(res, 404, 'Registro no encontrado');
+  if (t(b.tecnico)) i.tecnico = t(b.tecnico);
+  if (b.cantidad !== undefined) i.cantidad = Math.max(1, Math.min(99999, parseInt(b.cantidad, 10) || 1));
+  if (b.descripcion !== undefined) i.descripcion = t(b.descripcion).slice(0, 80);
+  if (EST_INV.includes(t(b.estado))) i.estado = t(b.estado);
+  if (i.tipo === 'SIM' && EST_SIM.includes(t(b.estadoSim))) i.estadoSim = t(b.estadoSim);
+  save(); ok(res);
+});
+app.delete('/api/inventario/:id', auth, rol('coord'), (req, res) => { db.inventario = db.inventario.filter(x => x.id !== req.params.id); save(); ok(res); });
 
 // ---------- KPI ----------
 app.get('/api/kpi', auth, rol('coord', 'soporte'), (req, res) => ok(res, L.kpi(db.servicios, t(req.query.periodo), t(req.query.desde), t(req.query.hasta))));
@@ -572,6 +732,9 @@ app.post('/api/generar-ods', auth, rol('tec', 'coord'), up.any(), async (req, re
       s.chk = chk; s.obsCheck = t(b.obsCheck).slice(0, 600); s.odometro = t(b.odometro).replace(/[^\d]/g, '').slice(0, 9); s.combustible = L.COMBUSTIBLE.includes(t(b.combustible)) ? t(b.combustible) : '';
     } else { delete s.chk; delete s.obsCheck; delete s.odometro; delete s.combustible; }
     s.terminadoEn = Date.now();
+    // Lo instalado sale del almacén del técnico (si la serie, IMEI o SIM estaban dados de alta)
+    const usados = [s.serie, s.imei, s.sim].map(nm).filter(Boolean);
+    (db.inventario || []).forEach(i => { if (i.serie && i.estado === 'Disponible' && usados.includes(nm(i.serie))) Object.assign(i, { estado: 'Instalado', folio: s.folio, instaladoEn: Date.now() }); });
     const files = agrupa(req.files), firmaC = dataImg(b.firmaCliente);
     await borraArchivos({ fotosMeta: s.fotosMeta, firmaTecBlob: s.firmaTecBlob }); s.fotosMeta = []; s.firmaTecBlob = '';
     if (firmaC) {
