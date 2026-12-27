@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Órdenes de Servicio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600&family=Archivo:wdth,wght@100..125,600..900&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#1b3a5c">
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -59,6 +60,79 @@
   .lg-err{min-height:20px;margin-top:12px;font-size:.85rem;color:#fda4af}
   .lg-btn{width:100%;margin-top:8px;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:600;font-size:.98rem;color:#04121a;cursor:pointer;background:linear-gradient(135deg,var(--ac),color-mix(in srgb,var(--ac) 55%,#38bdf8));box-shadow:0 8px 28px color-mix(in srgb,var(--ac) 35%,transparent);transition:transform .15s,filter .15s}
   .lg-btn:hover{filter:brightness(1.08);transform:translateY(-1px)}.lg-btn:focus-visible{outline:2px solid #fff;outline-offset:3px}.lg-btn:disabled{opacity:.6;cursor:wait}
+
+  /* ===== Estilo FLOTAS: azul marino + naranja ===== */
+  :root{--c:#1b3a5c;--o:#e8601c;--line:#d5e0e8;--soft:#e9eff5;--ink:#16324f;--mut:#5b6f84;--side:#eaf0f7}
+  #login{--ac:color-mix(in srgb,var(--o) 70%,#ffb27a)}
+  #app{font-family:'Public Sans',system-ui,sans-serif;color:var(--ink);background:#fff;min-height:100vh}
+  #app .card{border:1px solid var(--line);box-shadow:none;border-radius:10px}
+  #app .btn{border-radius:8px}
+  #app .btn2{background:var(--soft);color:var(--ink)}
+  #app .btnw{background:#1f9d55}
+  #app .chip{background:var(--soft);color:var(--ink);font-weight:500;font-size:15px;padding:8px 16px}
+  #app .chip.on{background:var(--c);color:#fff}
+  #app .inp{border-color:var(--line);border-radius:8px}
+  #app th{color:var(--mut)}
+  .top{position:sticky;top:0;z-index:30;background:#fff;border-bottom:1px solid var(--line);height:64px;display:flex;align-items:center;gap:12px;padding:0 16px}
+  .top img{height:34px;max-width:180px;object-fit:contain}
+  .logotxt{font-family:Archivo,sans-serif;font-weight:900;font-stretch:115%;letter-spacing:.04em;color:var(--o);font-size:22px}
+  .hero{max-width:72rem;margin:0 auto;padding:22px 16px 4px}
+  .hero h1{font-family:Archivo,sans-serif;font-weight:850;font-stretch:112%;font-size:clamp(28px,7vw,40px);line-height:1.05;letter-spacing:-.01em;margin:0 0 10px}
+  .pill{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:4px 14px;font-size:14.5px;border:1px solid}
+  .pill::before{content:"";width:10px;height:10px;border-radius:50%;flex:none}
+  .pill.no{background:#fff8e1;border-color:#f3e2a2;color:#7a4a00}.pill.no::before{background:#f29d12}
+  .pill.si{background:#e3f6ea;border-color:#a9e0bf;color:#1d6b3d}.pill.si::before{background:#22a55a}
+  /* Menú de abajo (celular) */
+  #bnav{position:fixed;left:0;right:0;bottom:0;z-index:35;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom)}
+  #bnav button{background:none;border:0;padding:11px 0 9px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--mut);font-weight:600;font-size:13.5px;position:relative;cursor:pointer}
+  #bnav button.on{color:var(--ink)}#bnav button.on::before{content:"";position:absolute;top:-1px;left:0;right:0;height:4px;background:var(--o)}
+  #bnav .cnt,.side .cnt{background:var(--o);color:#fff;border-radius:999px;font-size:11px;padding:0 6px;line-height:17px}
+  #bnav .cnt{position:absolute;top:5px;left:calc(50% + 8px)}
+  #app main{padding-bottom:96px}
+  /* Menú lateral (Módulos) */
+  .side{position:fixed;top:0;bottom:0;left:0;width:min(84%,330px);background:var(--side);z-index:45;transform:translateX(-102%);transition:transform .22s ease;display:flex;flex-direction:column}
+  #scrim{position:fixed;inset:0;background:rgba(15,28,43,.45);z-index:44;display:none}
+  #app.menu .side{transform:none}#app.menu #scrim{display:block}
+  .side-h{display:flex;align-items:center;justify-content:space-between;padding:20px 18px}
+  .side-h img{height:40px;max-width:200px;object-fit:contain}
+  .side nav{flex:1;overflow:auto;padding:0 8px}
+  .grp>button{width:100%;display:flex;align-items:center;gap:14px;background:none;border:0;padding:13px 10px;font-size:18px;font-weight:600;color:var(--ink);cursor:pointer;text-align:left}
+  .grp>button .chev{margin-left:auto;transition:transform .2s;color:var(--mut)}
+  .grp.on>button .chev{transform:rotate(180deg)}
+  .grp>button svg{color:var(--c)}.grp.act>button svg{color:var(--o)}
+  .grp ul{list-style:none;margin:0 0 6px 21px;padding:0;display:none;border-left:2px solid #c9d6e2}
+  .grp.on ul{display:block}
+  .grp li button{background:none;border:0;padding:10px 0 10px 32px;font-size:16.5px;color:var(--mut);cursor:pointer;position:relative;width:100%;text-align:left;display:flex;gap:8px;align-items:center}
+  .grp li button::before{content:"";position:absolute;left:-2px;top:0;width:20px;height:50%;border-bottom:2px solid #c9d6e2;border-left:2px solid #c9d6e2;border-bottom-left-radius:10px}
+  .grp li button::after{content:"";position:absolute;left:16px;top:calc(50% - 6px);width:9px;height:9px;border:2px solid #8a9bb0;border-radius:50%;background:var(--side)}
+  .grp li button.on{color:var(--ink);font-weight:700}
+  .grp li button.on::before{border-color:var(--o)}.grp li button.on::after{background:var(--o);border-color:var(--o)}
+  .side-f{border-top:1px solid #d3deea;padding:12px 18px 20px}
+  .side-f>button{background:none;border:0;display:flex;gap:12px;align-items:center;padding:8px 0;color:var(--mut);font-size:16px;cursor:pointer}
+  .me{display:flex;align-items:center;gap:12px;margin-top:8px}
+  .av{width:46px;height:46px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+  .me b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.me span{color:var(--mut);font-size:14px}
+  .me .salir{margin-left:auto;background:none;border:0;color:var(--mut);cursor:pointer;padding:6px}
+  @media(min-width:1024px){
+    .side{transform:none;width:290px;border-right:1px solid var(--line)}
+    #app .shell{margin-left:290px}#bnav{display:none}#app main{padding-bottom:24px}#scrim{display:none!important}
+    .side-h .cierra{display:none}
+  }
+  /* Tarjetas de servicio (celular) */
+  .svc{cursor:pointer;margin-bottom:12px}
+  .svc.abierta{border-color:#9fd0ec!important}
+  .svc-h{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+  .svc-h b{font-weight:500;font-size:18px;line-height:1.3}
+  .svc-s{color:var(--mut);font-size:14.5px}
+  .svc-a{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  /* Escáner de códigos */
+  .scanrow{display:flex;gap:8px}.scanrow .inp{flex:1;min-width:0}
+  .scanb{flex:none;width:48px;border:1px solid var(--line);border-radius:8px;background:var(--soft);display:grid;place-items:center;cursor:pointer;color:var(--ink)}
+  #scanner{position:fixed;inset:0;background:#000;z-index:80;display:flex;flex-direction:column}
+  #scanner video{flex:1;width:100%;object-fit:cover}
+  #scanner .frame{position:absolute;left:8%;right:8%;top:36%;height:24%;border:3px solid var(--o);border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.45)}
+  #scanner .msg{position:absolute;top:calc(env(safe-area-inset-top) + 18px);left:16px;right:16px;color:#fff;text-align:center;font-weight:600}
+  #scanner .cancel{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 24px);left:16px;right:16px;padding:14px;border-radius:8px;border:1px solid #fff;background:transparent;color:#fff;font-weight:600;font-size:16px}
 </style>
 </head>
 <body>
@@ -92,17 +166,25 @@
 
 <!-- APP -->
 <div id="app" class="hidden">
-  <header class="bg-white border-b border-slate-200">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
-      <img src="/logo" onerror="this.style.display='none'" class="h-8" alt="">
-      <div class="flex-1 min-w-0"><div class="font-bold app-name truncate">Órdenes de Servicio</div><div id="who" class="text-xs text-slate-500 truncate"></div></div>
-      <button class="btn btn2 btns" data-a="miPass">Contraseña</button>
-      <button class="btn btn2 btns" data-a="salir">Salir</button>
+  <aside class="side" aria-label="Módulos">
+    <div class="side-h">
+      <span><img src="/logo" onerror="this.parentNode.querySelector('.logotxt').hidden=false;this.remove()" alt=""><span class="logotxt app-name" hidden></span></span>
+      <button class="cierra btn2" style="border:0;background:none;cursor:pointer;color:var(--mut)" data-a="menuCierra" aria-label="Cerrar menú"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18M16 9l-3 3 3 3"/></svg></button>
     </div>
-    <div id="banner" class="text-sm px-4 py-2 bg-slate-50 text-slate-700 border-t border-slate-100"></div>
-  </header>
-  <nav class="tabs"><div id="tabs" class="flex max-w-6xl mx-auto w-full"></div></nav>
-  <main id="pane" class="max-w-6xl mx-auto p-4"></main>
+    <nav id="sideNav"></nav>
+    <div class="side-f">
+      <button data-a="miPass"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>Cambiar contraseña</button>
+      <div class="me"><div class="av" id="av"></div><div style="min-width:0"><b id="who"></b><span id="whoRol"></span></div>
+        <button class="salir" data-a="salir" aria-label="Salir" title="Salir"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg></button></div>
+    </div>
+  </aside>
+  <div id="scrim" data-a="menuCierra"></div>
+  <div class="shell">
+    <header class="top"><img src="/logo" onerror="this.parentNode.querySelector('.logotxt').hidden=false;this.remove()" alt=""><span class="logotxt app-name" hidden></span></header>
+    <div class="hero"><h1 id="ptitle"></h1><span id="banner" class="pill no">Cargando soporte…</span></div>
+    <main id="pane" class="max-w-6xl mx-auto p-4"></main>
+  </div>
+  <nav id="bnav"></nav>
 </div>
 <div id="modal"></div>
 
@@ -119,6 +201,35 @@ const TABS = {
   tec:[['servicios','Mis servicios'],['capturar','Capturar ODS'],['agenda','Agenda'],['unidades','Unidades'],['vin','VIN y arnés'],['solic','Solicitudes']],
   cliente:[['servicios','Mis órdenes'],['agenda','Agenda'],['unidades','Unidades']] };
 const tabsRol = () => TABS[me.rol].filter(([k]) => k !== 'salud' || cfg.geotab);
+// Menú estilo FLOTAS: grupos del menú lateral, íconos y los 3 accesos del menú de abajo por rol
+const svg = p => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const IC = {
+  servicios: svg('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 12l3 3 6-7"/>'),
+  capturar: svg('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>'),
+  nuevo: svg('<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'),
+  agenda: svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7 15h5"/>'),
+  unidades: svg('<path d="M3 17V7a2 2 0 012-2h9v12M14 9h4l3 4v4h-7"/><circle cx="7.5" cy="17.5" r="2"/><circle cx="17.5" cy="17.5" r="2"/>'),
+  vin: svg('<path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/>'),
+  solic: svg('<path d="M4 14v-2a8 8 0 0116 0v2"/><rect x="2" y="14" width="5" height="7" rx="1.5"/><rect x="17" y="14" width="5" height="7" rx="1.5"/>'),
+  salud: svg('<path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8L12 21.2l8.8-8.8a5.5 5.5 0 000-7.8z"/><path d="M3 12h4l2-3 3 6 2-3h7"/>'),
+  usuarios: svg('<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0114 0M17 11a3 3 0 100-6M22 21a6 6 0 00-4-5.7"/>'),
+  kpi: svg('<path d="M3 21h18M6 17V10M11 17V5M16 17v-4M21 17V8"/>'),
+  config: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>'),
+  book: svg('<path d="M4 4a2 2 0 012-2h13v18H6a2 2 0 00-2 2z"/><path d="M8 7h7M8 11h7"/>'),
+  ops: svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
+  sop: svg('<path d="M4 14v-2a8 8 0 0116 0v2"/><rect x="2" y="14" width="5" height="7" rx="1.5"/><rect x="17" y="14" width="5" height="7" rx="1.5"/>'),
+  adm: svg('<path d="M12 2l8 4v6c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/>'),
+  menu: svg('<path d="M4 6h16M4 12h16M4 18h16"/>') };
+const GRUPOS = [['Bitácoras', 'book', ['servicios','capturar','nuevo']], ['Operaciones', 'ops', ['agenda','unidades','vin']],
+  ['Soporte', 'sop', ['solic','salud']], ['Administración', 'adm', ['usuarios','kpi','config']]];
+const ABAJO = { coord:['servicios','agenda','solic'], tec:['servicios','capturar','agenda'], soporte:['solic','servicios','agenda'], cliente:['servicios','agenda','unidades'] };
+const CORTO = { servicios:'Servicios', capturar:'Capturar', nuevo:'Nuevo', agenda:'Agenda', unidades:'Unidades', vin:'VIN', solic:'Soporte', salud:'Salud', usuarios:'Usuarios', kpi:'KPI', config:'Ajustes' };
+function pintaMenus(){
+  const mis = tabsRol(), nombre = k => (mis.find(x => x[0] === k) || [])[1], cnt = k => k === 'solic' ? '<span class="cnt" data-cnt="solic" hidden></span>' : '';
+  $('#sideNav').innerHTML = GRUPOS.map(([g, ic, ks]) => { const l = ks.filter(nombre); if (!l.length) return '';
+    return `<div class="grp on" data-g="${g}"><button data-a="grp">${IC[ic]}${g}<span class="chev">⌄</span></button><ul>${l.map(k => `<li><button data-a="tab" data-t="${k}">${esc(nombre(k))} ${cnt(k)}</button></li>`).join('')}</ul></div>`; }).join('');
+  $('#bnav').innerHTML = ABAJO[me.rol].filter(nombre).map(k => `<button data-a="tab" data-t="${k}">${IC[k]}${CORTO[k]}${cnt(k)}</button>`).join('') + `<button data-a="menu">${IC.menu}Módulos</button>`;
+}
 const ESTATUS = ['Todos','Enviado','En curso','Pendiente de firma','Completado'];
 const ESTLBL = { 'Enviado':'Enviados', 'Completado':'Completados', 'Pendiente de firma':'Por firmar' };
 const ANCHO = ['dom','lun','mar','mié','jue','vie','sáb'], MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
@@ -137,7 +248,7 @@ const fmtMin = m => m == null ? '—' : m < 1 ? '<1 min' : m < 60 ? m + ' min' :
 const fmtTs = t => t ? new Date(t).toLocaleString('es-MX', { timeZone:'America/Mexico_City', dateStyle:'short', timeStyle:'short' }) : '—';
 const hoyMx = () => new Date(Date.now() - 6*3600e3).toISOString().slice(0,10);
 const badge = (txt, col) => `<span class="badge" style="background:${col[0]};color:${col[1]}">${esc(txt)}</span>`;
-const COL = { 'Enviado':['#e2e8f0','#334155'], 'En curso':['#fef3c7','#92400e'], 'Pendiente de firma':['#e0e7ff','#3730a3'], 'Completado':['#d1fae5','#065f46'],
+const COL = { 'Enviado':['#e4f2fb','#1d5f8c'], 'En curso':['#fef3c7','#92400e'], 'Pendiente de firma':['#e0e7ff','#3730a3'], 'Completado':['#d1fae5','#065f46'],
   'Pendiente':['#fee2e2','#991b1b'], 'En atención':['#fef3c7','#92400e'], 'Validada':['#d1fae5','#065f46'], 'Con observaciones':['#ffedd5','#9a3412'], 'Requiere ajuste':['#ffedd5','#9a3412'],
   'OK':['#d1fae5','#065f46'], 'Advertencia':['#fef3c7','#92400e'], 'Crítico':['#fed7aa','#9a3412'], 'Crítico alto':['#fecaca','#991b1b'], 'Crítico severo':['#7f1d1d','#fff'], 'Desconocido':['#e2e8f0','#334155'] };
 const bd = e => badge(e, COL[e] || COL.Enviado);
@@ -149,7 +260,9 @@ function waLink(tel, texto){
 const fmtDe = s => cfg.formatos.find(f => f.id === (s && s.formato)) || cfg.formatos[0] || { campos:[], titulo:'', elec:false, fotos:true, check:true };
 const diaLbl = ts => { const d = new Date(ts - 6*3600e3); return `${ANCHO[d.getUTCDay()]} ${d.getUTCDate()} ${MESES[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
 function aplicaCfg(){
-  document.title = cfg.nombre; document.documentElement.style.setProperty('--c', cfg.color || '#0f766e');
+  // El color de Configuración es el acento (naranja por defecto); el azul marino queda fijo
+  const acc = !cfg.color || cfg.color.toLowerCase() === '#0f766e' ? '#e8601c' : cfg.color;
+  document.title = cfg.nombre; document.documentElement.style.setProperty('--o', acc);
   document.querySelectorAll('.app-name').forEach(e => e.textContent = cfg.nombre); $('#lema').textContent = cfg.lema || '';
 }
 function modal(html){ $('#modal').innerHTML = `<div class="modalbg" data-a="cerrarBg"><div class="modal">${html}</div></div>`; }
@@ -170,12 +283,12 @@ $('#fLogin').addEventListener('submit', async e => {
     token = d.token; ls.set('ods_tk', token); me = d.usuario; $('#lp').value = ''; entrar();
   } catch(err){ $('#lerr').textContent = err.message; }
 });
-function salir(){ token = ''; ls.set('ods_tk',''); me = null; clearInterval(window._iv); $('#app').classList.add('hidden'); $('#login').classList.remove('hidden'); cerrar(); }
+function salir(){ token = ''; ls.set('ods_tk',''); me = null; clearInterval(window._iv); $('#app').classList.remove('menu'); $('#app').classList.add('hidden'); $('#login').classList.remove('hidden'); cerrar(); }
 async function entrar(){
   $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
-  $('#who').textContent = me.nombre + ' · ' + ROL[me.rol];
+  $('#who').textContent = me.nombre; $('#whoRol').textContent = ROL[me.rol]; $('#av').textContent = (me.nombre || '?').trim()[0].toUpperCase();
   $('#banner').style.display = me.rol === 'cliente' ? 'none' : '';
-  $('#tabs').innerHTML = tabsRol().map(([k,n]) => `<div class="tab" data-a="tab" data-t="${k}">${n}</div>`).join('');
+  pintaMenus();
   if (me.debeCambiar) miPass(true);
   const cargas = [cargaServ()]; if (me.rol !== 'cliente'){ cargas.push(cargaVals(), cargaTurno()); }
   await Promise.all(cargas.map(p => p.catch(() => {})));
@@ -195,18 +308,23 @@ async function cargaServ(){ S.servicios = (await api('/servicios')).servicios; }
 async function cargaVals(){
   S.vals = (await api('/validaciones')).validaciones;
   const n = me.rol === 'tec' ? S.vals.filter(v => ['Requiere ajuste', 'Con observaciones'].includes(v.estado) && !S.vals.some(o => o.folio === v.folio && o.creadoEn > v.creadoEn)).length : S.vals.filter(v => v.estado === 'Pendiente').length;
-  const el = document.querySelector('.tab[data-t="solic"]'); if (el) el.textContent = 'Solicitudes' + (n ? ' (' + n + ')' : '');
+  document.querySelectorAll('[data-cnt="solic"]').forEach(el => { el.textContent = n || ''; el.hidden = !n; });
 }
 async function cargaUsuarios(){ S.usuarios = (await api('/usuarios')).usuarios; }
 async function cargaTurno(){
   try { const t = (await api('/turno')).turno;
-    $('#banner').innerHTML = t.length ? '<b>Soporte en turno:</b> ' + t.map(x => `${esc(x.nombre)} (${esc(x.inicio)}–${esc(x.fin)}) · atendiendo ${x.atendiendo}${x.tecnicos.length ? ' [' + x.tecnicos.map(esc).join(', ') + ']' : ''}`).join(' &nbsp;|&nbsp; ')
-      : 'Sin soporte en turno en este momento';
+    $('#banner').className = 'pill ' + (t.length ? 'si' : 'no');
+    $('#banner').innerHTML = t.length ? 'Soporte en turno: ' + t.map(x => `${esc(x.nombre)} (${esc(x.inicio)}–${esc(x.fin)}) · atendiendo ${x.atendiendo}`).join(' · ')
+      : 'Hoy no hay turnos de soporte';
   } catch(e){}
 }
 async function irTab(t){
   tab = t;
-  document.querySelectorAll('.tab').forEach(e => e.classList.toggle('on', e.dataset.t === t));
+  document.querySelectorAll('#sideNav [data-t], #bnav [data-t]').forEach(e => e.classList.toggle('on', e.dataset.t === t));
+  const enAbajo = ABAJO[me.rol].includes(t), mod = document.querySelector('#bnav [data-a="menu"]'); if (mod) mod.classList.toggle('on', !enAbajo);
+  document.querySelectorAll('#sideNav .grp').forEach(g => g.classList.toggle('act', !!g.querySelector(`[data-t="${t}"]`)));
+  $('#ptitle').textContent = (tabsRol().find(x => x[0] === t) || [, ''])[1];
+  $('#app').classList.remove('menu'); scrollTo(0, 0);
   const P = { servicios:pintaServ, nuevo:pintaNuevo, capturar:pintaCap, solic:pintaSolic, usuarios:pintaUsers, kpi:pintaKpi, salud:pintaSalud, agenda:pintaAgenda, unidades:pintaUnidades, vin:pintaVin, config:pintaConfig };
   if (t === 'config'){ cfgEdit = null; cfgId = null; }
   try {
@@ -236,19 +354,30 @@ function listaServ(){
 }
 function pintaTablaServ(){
   const l = listaServ();
+  if (innerWidth < 768){   // Celular: tarjetas como en FLOTAS
+    $('#tbl').innerHTML = l.length ? l.map(s => `<div class="card svc ${s.estatus !== 'Completado' ? 'abierta' : ''}" data-a="detalle" data-f="${esc(s.folio)}">
+      <div class="svc-h"><b>${esc(s.folio)} · ${esc(s.motivo)}</b>${bd(s.estatus)}</div>
+      <div class="svc-s">${esc([s.cliente, s.ciudad || s.lugar].filter(Boolean).join(' · '))}</div>
+      <div class="svc-s">Visita ${esc(s.fecha)}${s.hora ? ', ' + esc(s.hora) : ''}${me.rol !== 'tec' && s.tecnico ? ' · ' + esc(s.tecnico) : ''}</div>
+      <div class="svc-a">${acciones(s)}${me.rol === 'coord' ? `<button class="btn btnr btns" data-a="borraServ" data-f="${esc(s.folio)}">Eliminar</button>` : ''}</div></div>`).join('') : '<p class="text-slate-500 text-sm py-6 text-center">No hay servicios para mostrar.</p>';
+    return;
+  }
   $('#tbl').innerHTML = l.length ? `<table><thead><tr><th>Folio</th><th>Técnico</th><th>Fecha</th><th>Motivo</th><th>Cliente</th><th>Estatus</th><th>Duración</th><th></th></tr></thead><tbody>${l.map(s => `<tr>
     <td class="font-semibold">${esc(s.folio)}</td><td>${esc(s.tecnico)}</td><td class="whitespace-nowrap">${esc(s.fecha)} ${esc(s.hora)}</td><td>${esc(s.motivo)}</td><td>${esc(s.cliente)}</td>
     <td>${bd(s.estatus)}</td><td class="whitespace-nowrap">${fmtMin(s.duracion)}</td>
-    <td class="whitespace-nowrap text-right">
-      ${me.rol === 'tec' && s.estatus !== 'Completado' ? `<button class="btn btns" data-a="capturar" data-f="${esc(s.folio)}">${s.estatus === 'Enviado' ? 'Iniciar' : 'Continuar'}</button> ` : ''}
-      ${s.estatus === 'Pendiente de firma' && ['tec','coord'].includes(me.rol) ? `<button class="btn btns" data-a="linkFirma" data-f="${esc(s.folio)}">Link de firma</button> ` : ''}
-      ${s.urlDoc && s.estatus === 'Completado' ? `<a class="btn btn2 btns" href="${esc(ver(s.urlDoc))}" target="_blank">Ver PDF</a> ` : ''}
-      ${s.urlDoc && s.estatus === 'Completado' && me.rol !== 'cliente' ? `<button class="btn btn2 btns" data-a="enviaPdf" data-f="${esc(s.folio)}">Enviar PDF</button> ` : ''}
-      ${s.estatus === 'Completado' && ['tec','coord'].includes(me.rol) ? `<button class="btn btn2 btns" data-a="pedirVal" data-f="${esc(s.folio)}">Validar</button> ` : ''}
-      <button class="btn btn2 btns" data-a="detalle" data-f="${esc(s.folio)}">Ver</button>
+    <td class="whitespace-nowrap text-right">${acciones(s)}<button class="btn btn2 btns" data-a="detalle" data-f="${esc(s.folio)}">Ver</button>
       ${me.rol === 'coord' ? `<button class="btn btnr btns" data-a="borraServ" data-f="${esc(s.folio)}">Eliminar</button>` : ''}
     </td></tr>`).join('')}</tbody></table>` : '<p class="text-slate-500 text-sm py-6 text-center">No hay servicios para mostrar.</p>';
 }
+function acciones(s){
+  return `${me.rol === 'tec' && s.estatus !== 'Completado' ? `<button class="btn btns" data-a="capturar" data-f="${esc(s.folio)}">${s.estatus === 'Enviado' ? 'Iniciar' : 'Continuar'}</button> ` : ''}
+      ${s.estatus === 'Pendiente de firma' && ['tec','coord'].includes(me.rol) ? `<button class="btn btns" data-a="linkFirma" data-f="${esc(s.folio)}">Link de firma</button> ` : ''}
+      ${s.urlDoc && s.estatus === 'Completado' ? `<a class="btn btn2 btns" href="${esc(ver(s.urlDoc))}" target="_blank">Ver PDF</a> ` : ''}
+      ${s.urlDoc && s.estatus === 'Completado' && me.rol !== 'cliente' ? `<button class="btn btn2 btns" data-a="enviaPdf" data-f="${esc(s.folio)}">Enviar PDF</button> ` : ''}
+      ${s.estatus === 'Completado' && ['tec','coord'].includes(me.rol) ? `<button class="btn btn2 btns" data-a="pedirVal" data-f="${esc(s.folio)}">Validar</button> ` : ''}`;
+}
+let anchoAnt = innerWidth < 768;
+addEventListener('resize', () => { const m = innerWidth < 768; if (m !== anchoAnt){ anchoAnt = m; if (tab === 'servicios' && $('#tbl')) pintaTablaServ(); } });
 function detalle(folio){
   const s = S.servicios.find(x => x.folio === folio); if (!s) return;
   const F = fmtDe(s), f = (l, v) => v ? `<div><div class="text-xs text-slate-500">${esc(l)}</div><div class="text-sm">${esc(v)}</div></div>` : '';
@@ -335,7 +464,8 @@ function cuerpoForm(s){
   const F = fmtDe(s), foto = (n, l, extra = '') => `<div><label class="l">${l}</label><input type="file" name="${n}" accept="image/*" ${extra} class="text-sm w-full"></div>`;
   return `<div class="text-xs text-slate-500 mt-2">Formato: ${esc(F.nombre)}</div>
     <h3 class="font-semibold mt-4">Equipo</h3>
-    <div class="grid sm:grid-cols-2 gap-x-4">${F.campos.filter(c => c.on).map(c => `<div><label class="l">${esc(c.label)}${c.req ? ' *' : ''}</label><input name="${c.k}" data-req="${c.req ? 1 : ''}" data-lbl="${esc(c.label)}" class="inp" ${c.k === 'placas' ? 'autocapitalize="characters"' : ''}></div>`).join('')}</div>
+    <div class="grid sm:grid-cols-2 gap-x-4">${F.campos.filter(c => c.on).map(c => { const inp = `<input name="${c.k}" data-req="${c.req ? 1 : ''}" data-lbl="${esc(c.label)}" class="inp" ${['placas','vin','serie'].includes(c.k) ? 'autocapitalize="characters"' : ''} autocomplete="off">`;
+      return `<div><label class="l">${esc(c.label)}${c.req ? ' *' : ''}</label>${ESCANEA.includes(c.k) ? `<div class="scanrow">${inp}<button type="button" class="scanb" data-a="escanear" data-n="${c.k}" aria-label="Escanear ${esc(c.label)}" title="Escanear con la cámara">${IC.vin}</button></div>` : inp}</div>`; }).join('')}</div>
     ${F.campos.some(c => c.k === 'vin' && c.on) ? `<input type="hidden" name="vMarca"><input type="hidden" name="vModelo"><input type="hidden" name="vAnio"><input type="hidden" name="vTipo">
       <div class="mt-2"><button type="button" class="btn btn2 btns" data-a="vinCap">Decodificar VIN y sugerir arnés</button><div id="vinBox" class="mt-2"></div></div>` : ''}
     ${(cfg.arneses || []).length ? `<div class="mt-2"><label class="l">Arnés utilizado *</label><select name="arnes" data-req="1" data-lbl="Arnés utilizado" class="inp"><option value="">Selecciona...</option>${cfg.arneses.map(a => `<option>${esc(a)}</option>`).join('')}</select></div>` : ''}
@@ -740,8 +870,47 @@ async function subeLogo(btn){
   try { await api('/config/logo', { method:'POST', body:fd }); toast('Logo guardado'); pintaConfig(); } catch(e){ toast(e.message, 1); } btn.disabled = false;
 }
 
+// ---------- Escáner de código de barras (serie, IMEI, SIM y VIN) con la cámara del celular ----------
+const ESCANEA = ['serie', 'imei', 'sim', 'vin'];
+let scan = null;
+function limpiaLectura(n, raw){
+  const v = String(raw || '').trim().toUpperCase();
+  if (n === 'vin'){ const m = v.replace(/[^A-Z0-9]/g, '').match(/[A-HJ-NPR-Z0-9]{17}/); return m ? m[0] : ''; }   // el código del VIN a veces trae una "I" al inicio
+  if (n === 'imei'){ const m = v.match(/\d{15}/); return m ? m[0] : ''; }
+  if (n === 'sim'){ const m = v.match(/\d{18,22}F?/); return m ? m[0].replace(/F$/, '') : ''; }
+  return v.split(/\s+/)[0];
+}
+async function escanear(n){
+  const f = $('#fcap'), el = f && f.elements[n]; if (!el) return;
+  let BD = window.BarcodeDetector;
+  if (!BD){ try { BD = (await import('https://cdn.jsdelivr.net/npm/barcode-detector@2/pure/+esm')).BarcodeDetector; } catch(e){} }
+  if (!BD || !navigator.mediaDevices) return toast('Este celular no puede escanear desde el navegador. Escribe el dato a mano.', 1);
+  let det; try { const sup = BD.getSupportedFormats ? await BD.getSupportedFormats() : null; det = sup && sup.length ? new BD({ formats:sup }) : new BD(); } catch(e){ return toast('No se pudo iniciar el escáner', 1); }
+  let stream; try { stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ ideal:'environment' }, width:{ ideal:1920 }, height:{ ideal:1080 } }, audio:false }); }
+  catch(e){ return toast('No se pudo abrir la cámara. Revisa que el navegador tenga permiso de usarla.', 1); }
+  const lbl = { serie:'la serie del equipo', imei:'el IMEI', sim:'la SIM', vin:'el VIN (puerta o parabrisas)' }[n];
+  document.body.insertAdjacentHTML('beforeend', `<div id="scanner"><video playsinline muted autoplay></video><div class="frame"></div><div class="msg">Apunta al código de barras de ${lbl}</div><button class="cancel" data-a="scanCierra">Cancelar</button></div>`);
+  const v = $('#scanner video'); v.srcObject = stream; try { await v.play(); } catch(e){}
+  scan = { stream, vivo:true };
+  const vuelta = async () => {
+    if (!scan || !scan.vivo) return;
+    try { const r = await det.detect(v);
+      for (const x of r){ const val = limpiaLectura(n, x.rawValue); if (val){
+        el.value = val; el.dispatchEvent(new Event('input', { bubbles:true })); el.dispatchEvent(new Event('change', { bubbles:true }));
+        if (navigator.vibrate) navigator.vibrate(80); scanCierra(); toast('Leído: ' + val); return; } }
+      if (r.length && n === 'vin') $('#scanner .msg').textContent = 'Ese código no es un VIN de 17 caracteres. Busca el que dice VIN.';
+    } catch(e){}
+    setTimeout(vuelta, 180);
+  };
+  vuelta();
+}
+function scanCierra(){ if (scan){ scan.vivo = false; scan.stream.getTracks().forEach(t => t.stop()); scan = null; } const m = $('#scanner'); if (m) m.remove(); }
+
 // ---------- Acciones (delegación de eventos) ----------
 const A = {
+  menu: () => $('#app').classList.add('menu'), menuCierra: () => $('#app').classList.remove('menu'),
+  grp: (d, e, b) => b.parentNode.classList.toggle('on'),
+  escanear: d => escanear(d.n), scanCierra,
   vinBusca: () => { const v = vinNorm($('#vinIn').value); if (v.length !== 17) return toast('El VIN debe tener 17 caracteres', 1); vinConsulta(v, 'vin'); },
   vinCap: () => { const el = $('#fcap').elements.vin, v = vinNorm(el.value); el.value = v; if (v.length !== 17) return toast('Escribe primero el VIN completo (17 caracteres)', 1); vinConsulta(v, 'cap'); },
   vinManual: (d) => vinManual(d.c),
@@ -786,7 +955,7 @@ const A = {
   dupFmt: d => { guardaId(); const c = JSON.parse(JSON.stringify(cfgEdit[+d.i])); c.id = ''; c.nombre += ' (copia)'; cfgEdit.splice(+d.i + 1, 0, c); pintaConfig(); },
   delFmt: d => { if (!confirm('¿Eliminar este formato? Las órdenes que lo usan pasarán al primer formato.')) return; guardaId(); cfgEdit.splice(+d.i, 1); pintaConfig(); }
 };
-document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && A[b.dataset.a]) A[b.dataset.a](b.dataset, e, b); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-a], a'); if (b && b.tagName === 'A' && !b.dataset.a) return; if (b && A[b.dataset.a]) A[b.dataset.a](b.dataset, e, b); });
 
 // ---------- Fondo animado de la pantalla de ingreso: rutas de telemetría sobre una cuadrícula ----------
 (function(){
