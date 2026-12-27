@@ -133,6 +133,41 @@
   #scanner .frame{position:absolute;left:8%;right:8%;top:36%;height:24%;border:3px solid var(--o);border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.45)}
   #scanner .msg{position:absolute;top:calc(env(safe-area-inset-top) + 18px);left:16px;right:16px;color:#fff;text-align:center;font-weight:600}
   #scanner .cancel{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 24px);left:16px;right:16px;padding:14px;border-radius:8px;border:1px solid #fff;background:transparent;color:#fff;font-weight:600;font-size:16px}
+  /* Agenda de Técnicos */
+  .band{background:var(--c);color:#fff;margin:-16px -16px 18px;padding:18px 16px 0}
+  .band-h{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .band-h b{font-family:Archivo,sans-serif;font-weight:750;font-size:21px;display:flex;align-items:center;gap:10px}
+  .band-h b::before{content:"";width:14px;height:14px;background:var(--o);border-radius:3px}
+  .rchip{border:1px solid rgba(255,255,255,.55);border-radius:999px;padding:3px 12px;font-size:12.5px;letter-spacing:.12em;font-family:ui-monospace,monospace}
+  .band-t{display:flex;gap:26px;margin-top:14px;overflow-x:auto}
+  .band-t button{background:none;border:0;color:rgba(255,255,255,.7);padding:10px 0 12px;border-bottom:4px solid transparent;white-space:nowrap;cursor:pointer;font-size:16px;font-weight:500}
+  .band-t button.on{color:#fff;border-color:var(--o)}
+  .agt{font-family:Archivo,sans-serif;font-weight:800;font-size:26px;margin:0 0 12px}.agt small{font-family:'Public Sans',sans-serif;font-weight:400;font-size:17px;color:var(--mut);margin-left:6px}
+  .alerta{background:#fbe3e3;border-left:5px solid #c93434;border-radius:8px;padding:14px 16px;font-weight:600;margin-bottom:14px}
+  .aviso{background:#fdf0d8;color:#a45f00;border-radius:8px;padding:14px 16px;margin-bottom:14px}
+  .agc{border-left:6px solid var(--cc)!important;margin-bottom:12px}.agc b{font-size:17px}
+  .cal-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.cal-nav{display:flex;gap:6px}
+  .cal-w,.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+  .cal-w span{text-align:center;color:var(--mut);font-weight:600;font-size:13px;padding:4px 0}
+  .cd{min-height:74px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:4px;text-align:left;display:flex;flex-direction:column;gap:3px;cursor:pointer;overflow:hidden;font:inherit;color:inherit}
+  .cd.vac{border:0;background:none;cursor:default}
+  .cd .n{font-weight:600;font-size:13px}.cd.hoy .n{background:var(--o);color:#fff;border-radius:999px;padding:0 6px;align-self:flex-start}
+  .cd.sel{outline:2px solid var(--c);outline-offset:-1px}
+  .ev{display:block;background:color-mix(in srgb,var(--cc) 18%,#fff);border-left:3px solid var(--cc);border-radius:4px;padding:1px 4px;font-size:11px;line-height:1.25;overflow:hidden}
+  .ev b,.ev i{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-style:normal}.ev i{color:var(--mut)}
+  .mas{font-size:11px;color:var(--mut)}
+  .mf{display:grid;grid-template-columns:70px 1fr 1fr;gap:6px;padding:10px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;background:#f8fafc}
+  @media(min-width:768px){.cd{min-height:104px;padding:6px}.ev{font-size:12.5px}}
+  /* Módulos: almacén, comisiones, salidas, traslados */
+  .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  @media(min-width:768px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .tile{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 16px}.tl{color:var(--mut);font-size:14.5px}.tv{font-family:Archivo,sans-serif;font-weight:800;font-size:26px;line-height:1.2}
+  .invr{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+  .comf{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}.comf input:nth-child(3){grid-column:1/-1}.comf button{grid-column:1/-1}
+  @media(min-width:768px){.comf{grid-template-columns:140px 160px 1fr auto}.comf input:nth-child(3),.comf button{grid-column:auto}}
+  .gf{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;background:#f8fafc}
+  .gl{margin-top:8px;font-size:14px}.gl>div{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dashed var(--line)}.gl .gt{font-weight:700;border:0}
+  .fotos{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.fotos img{width:72px;height:72px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -196,9 +231,9 @@ let token = ls.get('ods_tk'), me = null, cfg = { nombre:'Órdenes de Servicio', 
 let S = { servicios:[], vals:[], usuarios:[], salud:null }, tab = '', filtro = 'Todos', busca = '', capFolio = '', saludCat = '', saludQ = '', kpiP = 'mes', kpiD = '', kpiH = '', agP = '7dias', agTodos = false, agTec = '', cfgEdit = null, cfgId = null;
 const ROL = { coord:'Coordinador', tec:'Técnico', soporte:'Soporte', cliente:'Cliente' };
 const TABS = {
-  coord:[['servicios','Servicios'],['nuevo','Nuevo servicio'],['agenda','Agenda'],['unidades','Unidades'],['vin','VIN y arnés'],['solic','Solicitudes'],['usuarios','Usuarios'],['kpi','KPI'],['salud','Salud de equipos'],['config','Configuración']],
-  soporte:[['solic','Solicitudes'],['servicios','Servicios'],['agenda','Agenda'],['unidades','Unidades'],['vin','VIN y arnés'],['kpi','KPI'],['salud','Salud de equipos']],
-  tec:[['servicios','Mis servicios'],['capturar','Capturar ODS'],['agenda','Agenda'],['unidades','Unidades'],['vin','VIN y arnés'],['solic','Solicitudes']],
+  coord:[['servicios','Servicios'],['nuevo','Nuevo servicio'],['agenda','Agenda'],['almacen','Almacén'],['comisiones','Comisiones'],['salidas','Salidas en falso'],['traslados','Traslados'],['unidades','Unidades'],['vin','VIN y arnés'],['solic','Solicitudes'],['usuarios','Usuarios'],['kpi','KPI'],['salud','Salud de equipos'],['config','Configuración']],
+  soporte:[['solic','Solicitudes'],['servicios','Servicios'],['agenda','Agenda'],['almacen','Almacén'],['unidades','Unidades'],['vin','VIN y arnés'],['kpi','KPI'],['salud','Salud de equipos']],
+  tec:[['servicios','Mis servicios'],['capturar','Capturar ODS'],['agenda','Mi agenda'],['almacen','Mi almacén'],['comisiones','Mis comisiones'],['salidas','Salidas en falso'],['traslados','Traslados'],['unidades','Unidades'],['vin','VIN y arnés'],['solic','Solicitudes']],
   cliente:[['servicios','Mis órdenes'],['agenda','Agenda'],['unidades','Unidades']] };
 const tabsRol = () => TABS[me.rol].filter(([k]) => k !== 'salud' || cfg.geotab);
 // Menú estilo FLOTAS: grupos del menú lateral, íconos y los 3 accesos del menú de abajo por rol
@@ -219,11 +254,15 @@ const IC = {
   ops: svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
   sop: svg('<path d="M4 14v-2a8 8 0 0116 0v2"/><rect x="2" y="14" width="5" height="7" rx="1.5"/><rect x="17" y="14" width="5" height="7" rx="1.5"/>'),
   adm: svg('<path d="M12 2l8 4v6c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/>'),
-  menu: svg('<path d="M4 6h16M4 12h16M4 18h16"/>') };
-const GRUPOS = [['Bitácoras', 'book', ['servicios','capturar','nuevo']], ['Operaciones', 'ops', ['agenda','unidades','vin']],
+  menu: svg('<path d="M4 6h16M4 12h16M4 18h16"/>'),
+  almacen: svg('<path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/>'),
+  comisiones: svg('<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>'),
+  salidas: svg('<circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/>'),
+  traslados: svg('<path d="M5 17h14M5 17a2 2 0 11-4 0 2 2 0 014 0zm14 0a2 2 0 104 0 2 2 0 00-4 0zM3 17V11l2-5h10l4 5h2v6"/><path d="M3 11h18"/>') };
+const GRUPOS = [['Almacén', 'almacen', ['almacen']], ['Bitácoras', 'book', ['servicios','capturar','nuevo']], ['Operaciones', 'ops', ['agenda','comisiones','salidas','traslados','unidades','vin']],
   ['Soporte', 'sop', ['solic','salud']], ['Administración', 'adm', ['usuarios','kpi','config']]];
-const ABAJO = { coord:['servicios','agenda','solic'], tec:['servicios','capturar','agenda'], soporte:['solic','servicios','agenda'], cliente:['servicios','agenda','unidades'] };
-const CORTO = { servicios:'Servicios', capturar:'Capturar', nuevo:'Nuevo', agenda:'Agenda', unidades:'Unidades', vin:'VIN', solic:'Soporte', salud:'Salud', usuarios:'Usuarios', kpi:'KPI', config:'Ajustes' };
+const ABAJO = { coord:['servicios','agenda','solic'], tec:['servicios','agenda','almacen'], soporte:['solic','servicios','agenda'], cliente:['servicios','agenda','unidades'] };
+const CORTO = { servicios:'Servicios', capturar:'Capturar', nuevo:'Nuevo', agenda:'Agenda', unidades:'Unidades', vin:'VIN', solic:'Soporte', salud:'Salud', usuarios:'Usuarios', kpi:'KPI', config:'Ajustes', almacen:'Almacén', comisiones:'Comisiones', salidas:'Salidas', traslados:'Traslados' };
 function pintaMenus(){
   const mis = tabsRol(), nombre = k => (mis.find(x => x[0] === k) || [])[1], cnt = k => k === 'solic' ? '<span class="cnt" data-cnt="solic" hidden></span>' : '';
   $('#sideNav').innerHTML = GRUPOS.map(([g, ic, ks]) => { const l = ks.filter(nombre); if (!l.length) return '';
@@ -250,7 +289,7 @@ const hoyMx = () => new Date(Date.now() - 6*3600e3).toISOString().slice(0,10);
 const badge = (txt, col) => `<span class="badge" style="background:${col[0]};color:${col[1]}">${esc(txt)}</span>`;
 const COL = { 'Enviado':['#e4f2fb','#1d5f8c'], 'En curso':['#fef3c7','#92400e'], 'Pendiente de firma':['#e0e7ff','#3730a3'], 'Completado':['#d1fae5','#065f46'],
   'Pendiente':['#fee2e2','#991b1b'], 'En atención':['#fef3c7','#92400e'], 'Validada':['#d1fae5','#065f46'], 'Con observaciones':['#ffedd5','#9a3412'], 'Requiere ajuste':['#ffedd5','#9a3412'],
-  'OK':['#d1fae5','#065f46'], 'Advertencia':['#fef3c7','#92400e'], 'Crítico':['#fed7aa','#9a3412'], 'Crítico alto':['#fecaca','#991b1b'], 'Crítico severo':['#7f1d1d','#fff'], 'Desconocido':['#e2e8f0','#334155'] };
+  'OK':['#d1fae5','#065f46'], 'Advertencia':['#fef3c7','#92400e'], 'Crítico':['#fed7aa','#9a3412'], 'Crítico alto':['#fecaca','#991b1b'], 'Crítico severo':['#7f1d1d','#fff'], 'Desconocido':['#e2e8f0','#334155'], 'Por entregar':['#fdf0d8','#a45f00'], 'Por validar':['#fdf0d8','#a45f00'], 'Validada':['#e4f2fb','#1d5f8c'], 'Pagada':['#d1fae5','#065f46'], 'Por revisar':['#fdf0d8','#a45f00'], 'Aprobado':['#d1fae5','#065f46'], 'Rechazado':['#fee2e2','#991b1b'], 'Disponible':['#e4f2fb','#1d5f8c'], 'Instalado':['#d1fae5','#065f46'], 'Dañado':['#fee2e2','#991b1b'], 'Devuelto':['#e2e8f0','#334155'], 'Activa':['#d1fae5','#065f46'], 'Sin activar':['#e2e8f0','#334155'], 'En activación':['#fef3c7','#92400e'], 'Salida en falso':['#fee2e2','#991b1b'], 'Recibido':['#d1fae5','#065f46'] };
 const bd = e => badge(e, COL[e] || COL.Enviado);
 function waLink(tel, texto){
   const m = String(tel || '').match(/\+?\d[\d\s().-]{8,}\d/); if (!m) return '';
@@ -324,13 +363,13 @@ async function irTab(t){
   const enAbajo = ABAJO[me.rol].includes(t), mod = document.querySelector('#bnav [data-a="menu"]'); if (mod) mod.classList.toggle('on', !enAbajo);
   document.querySelectorAll('#sideNav .grp').forEach(g => g.classList.toggle('act', !!g.querySelector(`[data-t="${t}"]`)));
   $('#ptitle').textContent = (tabsRol().find(x => x[0] === t) || [, ''])[1];
-  $('#app').classList.remove('menu'); scrollTo(0, 0);
-  const P = { servicios:pintaServ, nuevo:pintaNuevo, capturar:pintaCap, solic:pintaSolic, usuarios:pintaUsers, kpi:pintaKpi, salud:pintaSalud, agenda:pintaAgenda, unidades:pintaUnidades, vin:pintaVin, config:pintaConfig };
+  $('#app').classList.remove('menu'); scrollTo(0, 0); document.querySelector('.hero').style.display = t === 'agenda' ? 'none' : '';
+  const P = { servicios:pintaServ, nuevo:pintaNuevo, capturar:pintaCap, solic:pintaSolic, usuarios:pintaUsers, kpi:pintaKpi, salud:pintaSalud, agenda:pintaAgenda, almacen:pintaAlmacen, comisiones:pintaComisiones, salidas:pintaSalidas, traslados:pintaTraslados, unidades:pintaUnidades, vin:pintaVin, config:pintaConfig };
   if (t === 'config'){ cfgEdit = null; cfgId = null; }
   try {
-    if (['servicios','capturar','nuevo','agenda'].includes(t)) await cargaServ();
+    if (['servicios','capturar','nuevo','agenda','salidas','traslados'].includes(t)) await cargaServ();
     if (t === 'solic' || t === 'capturar') await cargaVals();
-    if (['usuarios','nuevo','agenda','config'].includes(t) && me.rol === 'coord') await cargaUsuarios();
+    if (['usuarios','nuevo','agenda','config','almacen','comisiones','salidas','traslados'].includes(t) && me.rol === 'coord') await cargaUsuarios();
 
   } catch(e){ toast(e.message, 1); }
   if (t === 'config' && me.rol === 'coord'){ try { const rr = await api('/reglas-arnes'); S.geotabArn = rr.geotab; S.reglas = rr.reglas; S.reglasEdit = JSON.parse(JSON.stringify(S.reglas)); } catch(e){ S.reglasEdit = []; toast(e.message, 1); } }
@@ -615,24 +654,243 @@ function resolver(id){
   $('#rr').addEventListener('change', e => $('#rpend').classList.toggle('hidden', e.target.value !== 'Requiere ajuste'));
 }
 
-// ---------- Agenda y avisos ----------
+// ---------- Agenda de Técnicos: lista, calendario del mes y material por regresar ----------
+let agSub = 'lista', calY = 0, calM = 0, calSel = '';
+const COLS = ['#4aa8d8','#d4b740','#7c6fd6','#2fa37a','#e07a3f','#d14848','#3f7fd6','#b45fb0'];
+const colCli = c => { let h = 0; for (const ch of String(c || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return COLS[h % COLS.length]; };
+const ymd = ts => new Date(ts - 6*3600e3).toISOString().slice(0, 10);
+const MESL = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const fechaTs = s => { const m = String(s.fecha || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? Date.UTC(+m[3], +m[2] - 1, +m[1], 6) : null; };
+const filtroTec = () => ['coord','soporte'].includes(me.rol) ? `<select id="agF" class="inp mb-3" style="width:auto"><option value="">Todos los técnicos</option>${[...new Set(S.servicios.map(s => s.tecnico))].sort().map(t => `<option ${t === agTec ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : '';
+const enlazaFiltro = fn => { if ($('#agF')) $('#agF').addEventListener('change', e => { agTec = e.target.value; fn(); }); };
+function tarjAg(s){
+  const tecU = S.usuarios.find(u => u.nombre === s.tecnico), wc = waLink(s.contacto, `Hola ${s.recibe || s.cliente}, le confirmamos la visita de servicio (${s.motivo}) el ${s.fecha} a las ${s.hora} en ${s.lugar}, ${s.ciudad}. Folio ${s.folio}. Técnico: ${s.tecnico}. ${cfg.empresa || cfg.nombre}`),
+    wt = tecU ? waLink(tecU.telefono, `Hola ${s.tecnico}, tienes asignada una visita (${s.motivo}) el ${s.fecha} a las ${s.hora}: ${s.cliente}, ${s.lugar}, ${s.ciudad}. Contacto: ${s.recibe} ${s.contacto}. Folio ${s.folio}.`) : '';
+  return `<div class="card agc" style="--cc:${colCli(s.cliente)}"><div class="flex justify-between gap-2 items-start"><b>${esc(s.cliente || 'Sin cliente')}</b>${bd(s.estatus)}</div>
+    <div class="svc-s">${esc(s.fecha)}${s.hora ? ' · ' + esc(s.hora) : ''}${s.lugar || s.ciudad ? ' · ' + esc([s.lugar, s.ciudad].filter(Boolean).join(', ')) : ''} · ${esc(s.motivo)}</div>
+    <div class="svc-s">Folio ${esc(s.folio)}${me.rol !== 'tec' ? ' · ' + esc(s.tecnico) : ''}${s.accesorios || s.camara === 'Sí' ? ' · Instalar: ' + esc([s.camara === 'Sí' ? 'Cámara' : '', s.accesorios].filter(Boolean).join(', ')) : ''}</div>
+    <div class="svc-a">${me.rol === 'tec' && s.estatus !== 'Completado' ? `<button class="btn btns" data-a="capturar" data-f="${esc(s.folio)}">${s.estatus === 'Enviado' ? 'Iniciar' : 'Continuar'}</button>` : ''}
+      ${me.rol !== 'cliente' && wc ? `<a class="btn btnw btns" href="${esc(wc)}" target="_blank">Avisar al cliente</a>` : ''}${me.rol === 'coord' && wt ? `<a class="btn btnw btns" href="${esc(wt)}" target="_blank">Avisar al técnico</a>` : ''}</div></div>`;
+}
 async function pintaAgenda(){
+  const subs = [['lista', me.rol === 'tec' ? 'Mis servicios' : 'Servicios'], ['cal', me.rol === 'tec' ? 'Mi calendario' : 'Calendario']];
+  if (me.rol !== 'cliente') subs.push(['mat', 'Material por regresar']);
+  if (!subs.some(x => x[0] === agSub)) agSub = 'lista';
+  $('#pane').innerHTML = `<div class="band"><div class="band-h"><b>Agenda de Técnicos</b><span class="rchip">${esc(ROL[me.rol].toUpperCase())} · ${esc(String(me.nombre).split(' ')[0].toUpperCase())}</span></div>
+    <div class="band-t">${subs.map(([k, n]) => `<button data-a="agSub" data-s="${k}" class="${k === agSub ? 'on' : ''}">${n}</button>`).join('')}</div></div><div id="agWrap"></div>`;
+  if (agSub === 'cal') return pintaCal();
+  if (agSub === 'mat') return pintaMat();
+  return pintaAgLista();
+}
+async function pintaAgLista(){
   const P = [['hoy','Hoy'],['manana','Mañana'],['7dias','Próximos 7 días'],['semana','Esta semana'],['mes','Este mes'],['todas','Todas']];
-  $('#pane').innerHTML = `<div class="flex flex-wrap gap-2 mb-3 items-center">${P.map(([k,n]) => `<span class="chip ${k === agP ? 'on' : ''}" data-a="agP" data-p="${k}">${n}</span>`).join('')}
-    <label class="text-sm ml-2"><input type="checkbox" id="agT" ${agTodos ? 'checked' : ''}> incluir completadas</label>
-    ${['coord','soporte'].includes(me.rol) ? `<select id="agF" class="inp" style="width:auto"><option value="">Todos los técnicos</option>${[...new Set(S.servicios.map(s => s.tecnico))].sort().map(t => `<option ${t === agTec ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : ''}</div><div id="agBody" class="text-slate-500">Cargando...</div>`;
-  $('#agT').addEventListener('change', e => { agTodos = e.target.checked; pintaAgenda(); });
-  if ($('#agF')) $('#agF').addEventListener('change', e => { agTec = e.target.value; pintaAgenda(); });
+  const hoy0 = Date.UTC(...ymd(Date.now()).split('-').map((x, i) => i === 1 ? x - 1 : +x));
+  const sinCerrar = me.rol === 'tec' ? S.servicios.filter(s => s.estatus !== 'Completado' && fechaTs(s) != null && fechaTs(s) < hoy0).length : 0;
+  $('#agWrap').innerHTML = `<h2 class="agt">${me.rol === 'tec' ? 'Mis servicios <small>' + esc(String(me.nombre).split(' ')[0]) + '</small>' : 'Servicios'}</h2>
+    ${me.rol === 'tec' ? `<div class="alerta">⚠ Si algo cambia del plan (horario, material, el cliente no está, la unidad no está disponible, retrasos o cualquier imprevisto), AVISA DE INMEDIATO a tu coordinador antes de tomar una decisión.</div>` : ''}
+    ${sinCerrar ? `<div class="aviso"><b>Tienes ${sinCerrar} servicio(s) sin cerrar.</b> Ábrelos y termina la orden: fotos, firmas y comentarios.</div>` : ''}
+    <div class="flex flex-wrap gap-2 mb-3 items-center">${P.map(([k, n]) => `<span class="chip ${k === agP ? 'on' : ''}" data-a="agP" data-p="${k}">${n}</span>`).join('')}
+    <label class="text-sm ml-1"><input type="checkbox" id="agT" ${agTodos ? 'checked' : ''}> incluir completadas</label></div>${filtroTec()}<div id="agBody" class="text-slate-500">Cargando...</div>`;
+  $('#agT').addEventListener('change', e => { agTodos = e.target.checked; pintaAgLista(); }); enlazaFiltro(pintaAgLista);
   try {
     let l = (await api(`/agenda?periodo=${agP}&todos=${agTodos ? 1 : 0}`)).agenda; if (agTec) l = l.filter(s => s.tecnico === agTec);
     if (!l.length) return $('#agBody').innerHTML = '<div class="card text-sm text-slate-500">No hay visitas en este periodo.</div>';
     const dias = {}; l.forEach(s => (dias[diaLbl(s.ts)] = dias[diaLbl(s.ts)] || []).push(s));
-    $('#agBody').outerHTML = '<div id="agBody">' + Object.entries(dias).map(([d, a]) => `<h3 class="font-semibold mt-4 mb-2 capitalize">${esc(d)}</h3><div class="space-y-2">${a.map(s => {
-      const tecU = S.usuarios.find(u => u.nombre === s.tecnico), wc = waLink(s.contacto, `Hola ${s.recibe || s.cliente}, le confirmamos la visita de servicio (${s.motivo}) el ${s.fecha} a las ${s.hora} en ${s.lugar}, ${s.ciudad}. Folio ${s.folio}. Técnico: ${s.tecnico}. ${cfg.empresa || cfg.nombre}`),
-        wt = tecU ? waLink(tecU.telefono, `Hola ${s.tecnico}, tienes asignada una visita (${s.motivo}) el ${s.fecha} a las ${s.hora}: ${s.cliente}, ${s.lugar}, ${s.ciudad}. Contacto: ${s.recibe} ${s.contacto}. Folio ${s.folio}.`) : '';
-      return `<div class="card flex flex-wrap items-center gap-3"><div class="font-bold w-14">${esc(s.hora)}</div><div class="flex-1 min-w-[200px]"><div class="font-semibold">${esc(s.cliente)} · ${esc(s.motivo)}</div><div class="text-sm text-slate-600">${esc(s.lugar)}, ${esc(s.ciudad)}</div><div class="text-xs text-slate-500">Folio ${esc(s.folio)} · ${esc(s.tecnico)}</div></div>${bd(s.estatus)}
-        <div class="flex gap-2">${me.rol !== 'cliente' && wc ? `<a class="btn btnw btns" href="${esc(wc)}" target="_blank">Avisar al cliente</a>` : ''}${me.rol === 'coord' && wt ? `<a class="btn btnw btns" href="${esc(wt)}" target="_blank">Avisar al técnico</a>` : ''}</div></div>`; }).join('')}</div>`).join('') + '</div>';
+    $('#agBody').outerHTML = '<div id="agBody">' + Object.entries(dias).map(([d, a]) => `<h3 class="font-semibold mt-4 mb-2 capitalize">${esc(d)}</h3>${a.map(tarjAg).join('')}`).join('') + '</div>';
   } catch(e){ $('#agBody').textContent = e.message; }
+}
+async function pintaCal(){
+  if (!calY){ const d = new Date(Date.now() - 6*3600e3); calY = d.getUTCFullYear(); calM = d.getUTCMonth(); }
+  const pad = n => String(n).padStart(2, '0'), dias = new Date(Date.UTC(calY, calM + 1, 0)).getUTCDate();
+  $('#agWrap').innerHTML = `<div class="cal-h"><h2 class="agt" style="margin:0">${MESL[calM]} ${calY} <small id="calN"></small></h2>
+    <div class="cal-nav"><button class="btn btn2 btns" data-a="calMov" data-d="-1" aria-label="Mes anterior">‹</button><button class="btn btn2 btns" data-a="calHoy">Hoy</button><button class="btn btn2 btns" data-a="calMov" data-d="1" aria-label="Mes siguiente">›</button></div></div>
+    ${filtroTec()}<div id="calG" class="text-slate-500">Cargando...</div><div id="calDia" class="mt-4"></div>`;
+  enlazaFiltro(pintaCal);
+  let l = []; try { l = (await api(`/agenda?periodo=personalizado&desde=${calY}-${pad(calM + 1)}-01&hasta=${calY}-${pad(calM + 1)}-${pad(dias)}&todos=1`)).agenda; } catch(e){ return $('#calG').textContent = e.message; }
+  if (agTec) l = l.filter(s => s.tecnico === agTec);
+  const por = {}; l.forEach(s => (por[ymd(s.ts)] = por[ymd(s.ts)] || []).push(s)); S.calPor = por;
+  $('#calN').textContent = (me.rol === 'tec' ? String(me.nombre).split(' ')[0] + ' · ' : '') + l.length + ' servicio(s)';
+  const off = (new Date(Date.UTC(calY, calM, 1)).getUTCDay() + 6) % 7, hoy = ymd(Date.now());
+  let c = ''; for (let i = 0; i < off; i++) c += '<div class="cd vac"></div>';
+  for (let d = 1; d <= dias; d++){ const k = `${calY}-${pad(calM + 1)}-${pad(d)}`, ev = por[k] || [];
+    c += `<button class="cd ${k === hoy ? 'hoy' : ''} ${k === calSel ? 'sel' : ''}" data-a="calDia" data-k="${k}"><span class="n">${d}</span>${ev.slice(0, 2).map(s => `<span class="ev" style="--cc:${colCli(s.cliente)}"><b>${esc(s.cliente || 'Sin cliente')}</b><i>${esc(s.lugar || s.ciudad || '')}</i></span>`).join('')}${ev.length > 2 ? `<span class="mas">+${ev.length - 2}</span>` : ''}</button>`; }
+  $('#calG').outerHTML = `<div id="calG"><div class="cal-w">${['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(x => `<span>${x}</span>`).join('')}</div><div class="cal">${c}</div></div>`;
+  if (calSel) pintaCalDia();
+}
+function pintaCalDia(){
+  const l = (S.calPor || {})[calSel] || [], [y, m, d] = calSel.split('-').map(Number);
+  $('#calDia').innerHTML = `<h3 class="font-semibold mb-2 capitalize">${esc(diaLbl(Date.UTC(y, m - 1, d, 18)))}</h3>` + (l.length ? l.map(tarjAg).join('') : '<div class="card text-sm text-slate-500">Sin servicios este día.</div>');
+}
+const filaMat = () => `<div class="mf"><input class="inp" data-m="material" placeholder="Material (ej. GO9, arnés, SIM)" style="grid-column:1/-1">
+  <input class="inp" data-m="cant" type="number" min="1" value="1" aria-label="Cantidad"><select class="inp" data-m="condicion" aria-label="Condición"><option>Sin usar</option><option>Usado</option><option>Dañado</option></select><input class="inp" data-m="unidad" placeholder="Económico" aria-label="Unidad (económico)"></div>`;
+async function pintaMat(){
+  const puede = ['tec','coord'].includes(me.rol), tecs = S.usuarios.filter(u => u.rol === 'tec' && u.activo !== false);
+  $('#agWrap').innerHTML = `<h2 class="agt">Material por regresar ${me.rol === 'tec' ? '<small>' + esc(String(me.nombre).split(' ')[0]) + '</small>' : ''}</h2>
+    <p class="svc-s mb-4">Registra aquí lo que te sobró o retiraste y vas a entregar en almacén. El coordinador lo marca como recibido cuando lo entregas.</p>
+    ${puede ? `<div class="card mb-4">
+      ${me.rol === 'coord' ? `<label class="l" style="margin-top:0">Técnico</label><select id="m_tec" class="inp"><option value="">Yo (${esc(me.nombre)})</option>${tecs.map(u => `<option>${esc(u.nombre)}</option>`).join('')}</select>` : ''}
+      <label class="l" ${me.rol === 'coord' ? '' : 'style="margin-top:0"'}>¿De qué servicio?</label><select id="m_folio" class="inp"><option value="">— Sin servicio / material general —</option>${S.servicios.map(s => `<option value="${esc(s.folio)}">${esc(s.folio)} · ${esc(s.cliente)}</option>`).join('')}</select>
+      <label class="l">¿Cuándo lo entregas?</label><input id="m_fecha" type="date" class="inp" value="${hoyMx()}">
+      <label class="l">Material · cantidad · condición · unidad</label><div id="m_rows">${filaMat()}</div>
+      <button class="btn btn2 btns mt-2" data-a="matFila">+ Otro material</button>
+      <label class="l">Notas</label><input id="m_notas" class="inp" placeholder="Ej. el cliente no tenía la unidad 3, sobró el kit completo">
+      <button class="btn mt-4" style="background:var(--o)" data-a="matGuarda">Registrar devolución</button></div>` : ''}
+    <div id="matList" class="text-slate-500">Cargando...</div>`;
+  try {
+    const l = (await api('/material')).material;
+    $('#matList').outerHTML = `<div id="matList">${l.length ? '<h3 class="font-semibold mb-2">Registros</h3>' + l.map(m => `<div class="card mb-3"><div class="flex justify-between gap-2 items-start"><b>${esc(m.folio ? m.folio + ' · ' + m.cliente : 'Material general')}</b>${bd(m.estado)}</div>
+      <div class="svc-s">Entrega: ${esc(m.fecha.split('-').reverse().join('/'))}${me.rol !== 'tec' ? ' · ' + esc(m.tecnico) : ''}${m.recibidoEn ? ' · Recibido ' + fmtTs(m.recibidoEn) + ' por ' + esc(m.recibidoPor) : ''}</div>
+      <ul class="text-sm mt-2" style="padding-left:18px;list-style:disc">${m.items.map(i => `<li>${i.cant} × ${esc(i.material)} · ${esc(i.condicion)}${i.unidad ? ' · ' + esc(i.unidad) : ''}</li>`).join('')}</ul>${m.notas ? `<div class="svc-s mt-1">${esc(m.notas)}</div>` : ''}
+      <div class="svc-a">${me.rol === 'coord' && m.estado === 'Por entregar' ? `<button class="btn btns" data-a="matRecibe" data-i="${m.id}">Marcar recibido</button>` : ''}${(me.rol === 'coord' || m.estado === 'Por entregar') && puede ? `<button class="btn btnr btns" data-a="matBorra" data-i="${m.id}">Borrar</button>` : ''}</div></div>`).join('')
+      : '<div class="card text-sm text-slate-500">Aún no hay material registrado.</div>'}</div>`;
+  } catch(e){ $('#matList').textContent = e.message; }
+}
+
+
+// ---------- Utilidades de módulos ----------
+const mx = n => n == null || n === '' ? '—' : Number(n).toLocaleString('es-MX', { style:'currency', currency:'MXN' });
+const dmyIso = iso => String(iso || '').split('-').reverse().join('/');
+const nombre1 = () => String(me.nombre).split(' ')[0];
+const tile = (l, v, col) => `<div class="tile"><div class="tl">${l}</div><div class="tv" ${col ? `style="color:${col}"` : ''}>${v}</div></div>`;
+const selTec = (id, val, todos) => me.rol === 'coord' ? `<select id="${id}" class="inp" ${todos ? 'style="width:auto"' : ''}>${todos ? '<option value="">Todos los técnicos</option>' : `<option value="">Yo (${esc(me.nombre)})</option>`}${S.usuarios.filter(u => u.rol === 'tec' && u.activo !== false).map(u => `<option ${u.nombre === val ? 'selected' : ''}>${esc(u.nombre)}</option>`).join('')}</select>` : '';
+const fotosHtml = l => (l || []).length ? `<div class="fotos">${l.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="Evidencia" loading="lazy"></a>`).join('')}</div>` : '';
+async function fdConFotos(campos, input){
+  const fd = new FormData(); Object.entries(campos).forEach(([k, v]) => fd.append(k, v ?? ''));
+  for (const f of (input && input.files) || []) fd.append('foto', await reducir(f), f.name.replace(/\.\w+$/, '') + '.jpg');
+  return fd;
+}
+const servOpts = () => `<option value="">— Sin servicio —</option>${S.servicios.map(s => `<option value="${esc(s.folio)}">${esc(s.folio)} · ${esc(s.cliente)}</option>`).join('')}`;
+
+// ---------- Almacén (stock por técnico) ----------
+let invTec = '', invVer = 'Disponible';
+async function pintaAlmacen(){
+  let d; try { d = await api('/inventario'); } catch(e){ return $('#pane').innerHTML = `<div class="card">${esc(e.message)}</div>`; }
+  S.inv = d.inventario; S.invCat = d;
+  const coord = me.rol === 'coord';
+  let l = S.inv; if (coord && invTec) l = l.filter(i => i.tecnico === invTec);
+  const disp = l.filter(i => i.estado === 'Disponible'), sum = f => disp.filter(f).reduce((a, i) => a + (+i.cantidad || 1), 0);
+  const ver = l.filter(i => invVer === 'Todos' || i.estado === invVer);
+  const porTipo = {}; ver.forEach(i => (porTipo[i.tipo] = porTipo[i.tipo] || []).push(i));
+  $('#pane').innerHTML = `
+    ${me.rol === 'tec' ? `<p class="svc-s mb-3">${esc(me.nombre)}</p>` : ''}
+    ${coord ? `<div class="card mb-4"><h3 class="font-semibold">Agregar al almacén de un técnico</h3>
+      <div class="grid sm:grid-cols-2 gap-x-4">
+        <div><label class="l">Técnico *</label><select id="i_tec" class="inp"><option value="">Selecciona...</option>${S.usuarios.filter(u => u.rol === 'tec' && u.activo !== false).map(u => `<option ${u.nombre === invTec ? 'selected' : ''}>${esc(u.nombre)}</option>`).join('')}</select></div>
+        <div><label class="l">Tipo</label><select id="i_tipo" class="inp">${d.tipos.map(x => `<option>${x}</option>`).join('')}</select></div>
+        <div id="i_simBox" class="hidden"><label class="l">Estado de la SIM</label><select id="i_sim" class="inp">${d.estadosSim.map(x => `<option>${x}</option>`).join('')}</select></div>
+        <div><label class="l">Descripción (opcional)</label><input id="i_desc" class="inp" placeholder="Ej. Arnés OBD en Y, cámara frontal"></div>
+      </div>
+      <label class="l">Series (una por línea). Para material sin serie déjalo vacío y pon la cantidad.</label><textarea id="i_series" class="inp" rows="3" placeholder="G9XXXXXXXX&#10;G9YYYYYYYY"></textarea>
+      <div style="max-width:140px"><label class="l">Cantidad (sin serie)</label><input id="i_cant" type="number" min="1" value="1" class="inp"></div>
+      <button class="btn mt-3" data-a="invAgrega">Agregar</button></div>
+      <div class="flex flex-wrap gap-2 items-center mb-3">${selTec('i_fil', invTec, true)}</div>` : ''}
+    <div class="tiles">${tile('SIM en almacén', sum(i => i.tipo === 'SIM'))}${tile('Activas', sum(i => i.tipo === 'SIM' && i.estadoSim === 'Activa'), '#1d7a45')}${tile('Sin activar', sum(i => i.tipo === 'SIM' && i.estadoSim === 'Sin activar'))}${tile('En activación', sum(i => i.tipo === 'SIM' && i.estadoSim === 'En activación'), '#b45309')}
+      ${tile('GO9', sum(i => i.tipo === 'GO9'))}${tile('Cámaras', sum(i => i.tipo === 'Cámara'))}${tile('Arneses', sum(i => i.tipo === 'Arnés'))}${tile('IOX y otros', sum(i => ['IOX','Otro'].includes(i.tipo)))}</div>
+    <div class="flex flex-wrap gap-2 my-3">${['Disponible','Instalado','Dañado','Devuelto','Todos'].map(x => `<span class="chip ${x === invVer ? 'on' : ''}" data-a="invVer" data-v="${x}">${x === 'Disponible' ? 'En mi almacén' : x}</span>`).join('')}</div>
+    ${Object.keys(porTipo).length ? Object.entries(porTipo).map(([tp, a]) => `<div class="card mb-3"><h3 class="font-semibold mb-1">${esc(tp)} <span class="svc-s">(${a.reduce((x, i) => x + (+i.cantidad || 1), 0)})</span></h3>
+      ${a.map(i => `<div class="invr"><div><b>${esc(i.serie || i.descripcion || i.tipo)}</b>${i.cantidad > 1 ? ` × ${i.cantidad}` : ''}<div class="svc-s">${[i.serie && i.descripcion, coord && !invTec && i.tecnico, i.folio && 'Folio ' + i.folio].filter(Boolean).map(esc).join(' · ')}</div></div>
+        <div class="flex gap-2 items-center flex-wrap">${i.tipo === 'SIM' ? bd(i.estadoSim) : ''}${i.estado !== 'Disponible' ? bd(i.estado) : ''}${coord ? `<button class="btn btn2 btns" data-a="invEdita" data-i="${i.id}">Editar</button>` : ''}</div></div>`).join('')}</div>`).join('')
+      : `<div class="card text-sm text-slate-500">${me.rol === 'tec' ? 'No tienes material en esta vista.' : 'No hay material en esta vista.'}</div>`}
+    ${me.rol === 'tec' ? '<p class="svc-s mt-3">Sólo para consultar. Si falta algo o sobra, avísale a tu coordinador para que lo corrija. Lo que instalas en una ODS sale solo de tu almacén.</p>' : ''}`;
+  if (coord){
+    const tg = () => $('#i_simBox').classList.toggle('hidden', $('#i_tipo').value !== 'SIM'); $('#i_tipo').addEventListener('change', tg); tg();
+    if ($('#i_fil')) $('#i_fil').addEventListener('change', e => { invTec = e.target.value; pintaAlmacen(); });
+  }
+}
+function invEdita(id){
+  const i = S.inv.find(x => x.id === id), d = S.invCat; if (!i) return;
+  modal(`<h3 class="font-bold text-lg">${esc(i.tipo)} ${esc(i.serie || i.descripcion)}</h3>
+    <label class="l">Técnico</label><select id="e_itec" class="inp">${S.usuarios.filter(u => u.rol === 'tec').map(u => `<option ${u.nombre === i.tecnico ? 'selected' : ''}>${esc(u.nombre)}</option>`).join('')}</select>
+    <label class="l">Estado</label><select id="e_iest" class="inp">${d.estados.map(x => `<option ${x === i.estado ? 'selected' : ''}>${x}</option>`).join('')}</select>
+    ${i.tipo === 'SIM' ? `<label class="l">Estado de la SIM</label><select id="e_isim" class="inp">${d.estadosSim.map(x => `<option ${x === i.estadoSim ? 'selected' : ''}>${x}</option>`).join('')}</select>` : ''}
+    ${!i.serie ? `<label class="l">Cantidad</label><input id="e_icant" type="number" min="1" class="inp" value="${i.cantidad}">` : ''}
+    <label class="l">Descripción</label><input id="e_idesc" class="inp" value="${esc(i.descripcion)}">
+    <div class="flex flex-wrap gap-2 mt-4"><button class="btn" data-a="invGuarda" data-i="${i.id}">Guardar</button><button class="btn btnr" data-a="invBorra" data-i="${i.id}">Eliminar</button><button class="btn btn2" data-a="cerrar">Cancelar</button></div>`);
+}
+
+// ---------- Comisiones ----------
+let comTec = '', comEst = 'Todas';
+async function pintaComisiones(){
+  let l; try { l = (await api('/comisiones')).comisiones; } catch(e){ return $('#pane').innerHTML = `<div class="card">${esc(e.message)}</div>`; }
+  const coord = me.rol === 'coord';
+  if (coord && comTec) l = l.filter(c => c.tecnico === comTec);
+  const tot = e => l.filter(c => c.estado === e).reduce((a, c) => a + (+c.monto || 0), 0);
+  S.com = l; const v = l.filter(c => comEst === 'Todas' || c.estado === comEst);
+  $('#pane').innerHTML = `
+    ${coord ? '<p class="svc-s mb-3">Cada servicio completado y cada salida en falso genera una comisión. Escribe el monto y márcala como Validada; cuando la pagues, márcala como Pagada. El técnico ve el monto solo cuando ya está validada.</p>' : `<p class="svc-s mb-3">${esc(me.nombre)} · El monto aparece cuando tu coordinador valida la comisión.</p>`}
+    <div class="tiles">${tile('Por pagar (validado)', mx(tot('Validada')), '#1d5f8c')}${tile('Pagado', mx(tot('Pagada')), '#1d7a45')}${tile('Por validar', l.filter(c => c.estado === 'Por validar').length, '#b45309')}</div>
+    <div class="flex flex-wrap gap-2 items-center my-3">${['Todas','Por validar','Validada','Pagada'].map(x => `<span class="chip ${x === comEst ? 'on' : ''}" data-a="comEst" data-v="${x}">${x}</span>`).join('')}
+      ${selTec('c_fil', comTec, true)}${coord ? '<button class="btn btn2 btns" data-a="comXls">Excel</button>' : ''}</div>
+    ${v.length ? v.map((c, k) => `<div class="card mb-3"><div class="flex justify-between gap-2 items-start"><div><b>${esc(c.folio || 'Sin folio')} · ${esc(c.motivo)}</b>${c.tipo === 'Salida en falso' ? ' ' + bd('Salida en falso') : ''}</div>${bd(c.estado)}</div>
+      <div class="svc-s">${esc(c.cliente)} · ${esc(c.fecha)}${coord ? ' · ' + esc(c.tecnico) : ''}</div>
+      ${coord ? `<div class="comf"><input class="inp" id="cm_${k}" type="number" min="0" step="0.01" placeholder="$ monto" value="${c.monto ?? ''}"><select class="inp" id="ce_${k}">${['Por validar','Validada','Pagada'].map(x => `<option ${x === c.estado ? 'selected' : ''}>${x}</option>`).join('')}</select>
+        <input class="inp" id="cn_${k}" placeholder="Nota (opcional)" value="${esc(c.nota)}"><button class="btn btns" data-a="comGuarda" data-k="${k}">Guardar</button></div>
+        ${c.validadoPor ? `<div class="svc-s mt-1">Última revisión: ${esc(c.validadoPor)} · ${fmtTs(c.validadoEn)}</div>` : ''}`
+      : `<div class="flex justify-between mt-2"><span class="svc-s">${esc(c.nota)}</span><b style="font-size:18px">${c.monto != null ? mx(c.monto) : '—'}</b></div>`}</div>`).join('')
+      : '<div class="card text-sm text-slate-500">No hay comisiones en esta vista.</div>'}`;
+  if ($('#c_fil')) $('#c_fil').addEventListener('change', e => { comTec = e.target.value; pintaComisiones(); });
+}
+
+// ---------- Salidas en falso ----------
+async function pintaSalidas(){
+  let d; try { d = await api('/salidas'); } catch(e){ return $('#pane').innerHTML = `<div class="card">${esc(e.message)}</div>`; }
+  const puede = ['tec','coord'].includes(me.rol);
+  $('#pane').innerHTML = `<p class="svc-s mb-3">Registra cuando llegaste al servicio y no se pudo hacer porque el cliente lo canceló o no estaba. Cuenta para tus comisiones.</p>
+    ${puede ? `<div class="card mb-4">
+      ${me.rol === 'coord' ? `<label class="l" style="margin-top:0">Técnico</label>${selTec('sf_tec', '', false)}` : ''}
+      <label class="l" ${me.rol === 'coord' ? '' : 'style="margin-top:0"'}>¿De qué servicio?</label><select id="sf_folio" class="inp">${servOpts()}</select>
+      <div id="sf_cliBox"><label class="l">Cliente (si no está en la lista)</label><input id="sf_cli" class="inp"></div>
+      <div class="grid sm:grid-cols-2 gap-x-4"><div><label class="l">Fecha</label><input id="sf_fecha" type="date" class="inp" value="${hoyMx()}"></div>
+        <div><label class="l">Motivo</label><select id="sf_mot" class="inp">${d.motivos.map(m => `<option>${esc(m)}</option>`).join('')}</select></div></div>
+      <label class="l">¿Quién canceló o cómo se avisó?</label><input id="sf_quien" class="inp" placeholder="Ej. el encargado Juan, por llamada a las 9:10">
+      <label class="l">Comentario</label><textarea id="sf_com" class="inp" rows="2"></textarea>
+      <label class="l">Fotos de evidencia (opcional)</label><input id="sf_fotos" type="file" accept="image/*" multiple class="text-sm w-full">
+      <button class="btn mt-4" style="background:var(--o)" data-a="sfGuarda">Registrar salida en falso</button></div>` : ''}
+    ${d.salidas.length ? '<h3 class="font-semibold mb-2">Registros</h3>' + d.salidas.map(x => `<div class="card mb-3"><div class="flex justify-between gap-2 items-start"><b>${esc(x.folio ? x.folio + ' · ' : '')}${esc(x.cliente)}</b><span class="svc-s">${esc(dmyIso(x.fecha))}</span></div>
+      <div class="svc-s">${esc(x.motivo)}${me.rol !== 'tec' ? ' · ' + esc(x.tecnico) : ''}${x.lugar ? ' · ' + esc(x.lugar) : ''}</div>
+      ${x.quien ? `<div class="text-sm mt-1">${esc(x.quien)}</div>` : ''}${x.comentario ? `<div class="text-sm mt-1">${esc(x.comentario)}</div>` : ''}${fotosHtml(x.fotos)}
+      ${puede ? `<div class="svc-a"><button class="btn btnr btns" data-a="sfBorra" data-i="${x.id}">Borrar</button></div>` : ''}</div>`).join('')
+      : '<div class="card text-sm text-slate-500">Aún no hay salidas en falso registradas.</div>'}`;
+  if ($('#sf_folio')){ const tg = () => $('#sf_cliBox').classList.toggle('hidden', !!$('#sf_folio').value); $('#sf_folio').addEventListener('change', tg); tg(); }
+}
+
+// ---------- Traslados: vehículo, viáticos e insumos ----------
+let trTec = '';
+const filaGasto = conceptos => `<div class="gf"><select class="inp" data-g="concepto">${conceptos.map(c => `<option>${c}</option>`).join('')}</select><input class="inp" data-g="monto" type="number" min="0" step="0.01" placeholder="$ monto"><input class="inp" data-g="nota" placeholder="Detalle (opcional)" style="grid-column:1/-1"></div>`;
+function sumaGastos(){ const t = [...document.querySelectorAll('#tr_g [data-g="monto"]')].reduce((a, x) => a + (parseFloat(x.value) || 0), 0); if ($('#tr_tot')) $('#tr_tot').textContent = mx(t); }
+async function pintaTraslados(){
+  let d; try { d = await api('/traslados'); } catch(e){ return $('#pane').innerHTML = `<div class="card">${esc(e.message)}</div>`; }
+  S.trCat = d; const puede = ['tec','coord'].includes(me.rol), coord = me.rol === 'coord';
+  let l = d.traslados; if (coord && trTec) l = l.filter(x => x.tecnico === trTec); S.tr = l;
+  const tot = e => l.filter(x => x.estado === e).reduce((a, x) => a + (+x.total || 0), 0);
+  $('#pane').innerHTML = `<p class="svc-s mb-3">Registra cada viaje: en qué vehículo fuiste y todo lo que gastaste (gasolina, casetas, hospedaje, comida, insumos…). Sube foto de los tickets.</p>
+    ${puede ? `<div class="card mb-4">
+      ${coord ? `<label class="l" style="margin-top:0">Técnico</label>${selTec('tr_tec', '', false)}` : ''}
+      <div class="grid sm:grid-cols-2 gap-x-4">
+        <div><label class="l">Fecha</label><input id="tr_fecha" type="date" class="inp" value="${hoyMx()}"></div>
+        <div><label class="l">Servicio relacionado (opcional)</label><select id="tr_folio" class="inp">${servOpts()}</select></div>
+        <div><label class="l">Vehículo</label><select id="tr_veh" class="inp">${d.vehiculos.map(v => `<option>${v}</option>`).join('')}</select></div>
+        <div><label class="l">Placas / económico / línea de autobús</label><input id="tr_placas" class="inp"></div>
+        <div><label class="l">Origen</label><input id="tr_ori" class="inp" placeholder="Ej. Apizaco"></div>
+        <div><label class="l">Destino *</label><input id="tr_des" class="inp" placeholder="Ej. Veracruz"></div>
+        <div><label class="l">Kilómetros (opcional)</label><input id="tr_km" type="number" min="0" class="inp"></div>
+      </div>
+      <label class="l">Gastos (viáticos e insumos)</label><div id="tr_g">${filaGasto(d.conceptos)}</div>
+      <div class="flex justify-between items-center"><button class="btn btn2 btns" data-a="trFila">+ Otro gasto</button><span>Total: <b id="tr_tot">$0.00</b></span></div>
+      <label class="l">Notas</label><input id="tr_notas" class="inp">
+      <label class="l">Fotos de tickets / comprobantes</label><input id="tr_fotos" type="file" accept="image/*" multiple class="text-sm w-full">
+      <button class="btn mt-4" style="background:var(--o)" data-a="trGuarda">Registrar traslado</button></div>` : ''}
+    <div class="tiles">${tile('Por revisar', mx(tot('Por revisar')), '#b45309')}${tile('Aprobado', mx(tot('Aprobado')), '#1d7a45')}${tile('Rechazado', mx(tot('Rechazado')), '#991b1b')}</div>
+    <div class="flex flex-wrap gap-2 items-center my-3">${selTec('tr_fil', trTec, true)}${coord ? '<button class="btn btn2 btns" data-a="trXls">Excel</button>' : ''}</div>
+    ${l.length ? l.map(x => `<div class="card mb-3"><div class="flex justify-between gap-2 items-start"><b>${esc(x.origen ? x.origen + ' → ' : '')}${esc(x.destino)}</b>${bd(x.estado)}</div>
+      <div class="svc-s">${esc(dmyIso(x.fecha))} · ${esc(x.vehiculo)}${x.placas ? ' ' + esc(x.placas) : ''}${x.km ? ' · ' + x.km + ' km' : ''}${me.rol !== 'tec' ? ' · ' + esc(x.tecnico) : ''}${x.folio ? ' · Folio ' + esc(x.folio) : ''}</div>
+      ${x.gastos.length ? `<div class="gl">${x.gastos.map(g => `<div><span>${esc(g.concepto)}${g.nota ? ' · ' + esc(g.nota) : ''}</span><span>${mx(g.monto)}</span></div>`).join('')}<div class="gt"><span>Total</span><span>${mx(x.total)}</span></div></div>` : ''}
+      ${x.notas ? `<div class="text-sm mt-1">${esc(x.notas)}</div>` : ''}${x.comentario ? `<div class="text-sm mt-1"><b>Coordinador:</b> ${esc(x.comentario)}</div>` : ''}${fotosHtml(x.fotos)}
+      <div class="svc-a">${coord ? `<button class="btn btns" style="background:#1f9d55" data-a="trEstado" data-i="${x.id}" data-e="Aprobado">Aprobar</button><button class="btn btn2 btns" data-a="trEstado" data-i="${x.id}" data-e="Rechazado">Rechazar</button>` : ''}
+        ${coord || (puede && x.estado === 'Por revisar') ? `<button class="btn btnr btns" data-a="trBorra" data-i="${x.id}">Borrar</button>` : ''}</div></div>`).join('')
+      : '<div class="card text-sm text-slate-500">Aún no hay traslados registrados.</div>'}`;
+  if ($('#tr_g')) $('#tr_g').addEventListener('input', sumaGastos);
+  if ($('#tr_fil')) $('#tr_fil').addEventListener('change', e => { trTec = e.target.value; pintaTraslados(); });
 }
 
 // ---------- Historial por unidad ----------
@@ -908,6 +1166,55 @@ function scanCierra(){ if (scan){ scan.vivo = false; scan.stream.getTracks().for
 
 // ---------- Acciones (delegación de eventos) ----------
 const A = {
+  invVer: d => { invVer = d.v; pintaAlmacen(); }, invEdita: d => invEdita(d.i),
+  invAgrega: async (d, e, b) => {
+    const body = { tecnico:$('#i_tec').value, tipo:$('#i_tipo').value, estadoSim:$('#i_sim').value, descripcion:$('#i_desc').value, series:$('#i_series').value, cantidad:$('#i_cant').value };
+    if (!body.tecnico) return toast('Elige el técnico', 1); b.disabled = true;
+    try { const r = await api('/inventario', { method:'POST', body }); invTec = body.tecnico; toast(`Agregados: ${r.agregados}` + (r.repetidas.length ? ' · ya estaban: ' + r.repetidas.join(', ') : ''), r.repetidas.length > 0); pintaAlmacen(); }
+    catch(err){ toast(err.message, 1); b.disabled = false; }
+  },
+  invGuarda: async d => { const body = { tecnico:$('#e_itec').value, estado:$('#e_iest').value, descripcion:$('#e_idesc').value };
+    if ($('#e_isim')) body.estadoSim = $('#e_isim').value; if ($('#e_icant')) body.cantidad = $('#e_icant').value;
+    try { await api('/inventario/' + d.i, { method:'PUT', body }); cerrar(); toast('Guardado'); pintaAlmacen(); } catch(e){ toast(e.message, 1); } },
+  invBorra: async d => { if (!confirm('¿Eliminar este material del almacén?')) return; try { await api('/inventario/' + d.i, { method:'DELETE' }); cerrar(); pintaAlmacen(); } catch(e){ toast(e.message, 1); } },
+  comEst: d => { comEst = d.v; pintaComisiones(); },
+  comGuarda: async (d, e, b) => { const k = d.k, c = S.com.filter(x => comEst === 'Todas' || x.estado === comEst)[+k]; if (!c) return;
+    b.disabled = true;
+    try { await api('/comisiones', { method:'PUT', body:{ clave:c.clave, monto:$('#cm_' + k).value, estado:$('#ce_' + k).value, nota:$('#cn_' + k).value } }); toast('Comisión guardada'); pintaComisiones(); }
+    catch(err){ toast(err.message, 1); b.disabled = false; } },
+  comXls: () => bajaXlsx(S.com.map(c => ({ Tipo:c.tipo, Folio:c.folio, Cliente:c.cliente, Motivo:c.motivo, Fecha:c.fecha, Técnico:c.tecnico, Monto:c.monto ?? '', Estado:c.estado, Nota:c.nota })), 'Comisiones', 'comisiones.xlsx'),
+  sfGuarda: async (d, e, b) => { b.disabled = true; b.textContent = 'Guardando...';
+    try { const fd = await fdConFotos({ tecnico:($('#sf_tec') || {}).value || '', folio:$('#sf_folio').value, cliente:$('#sf_cli').value, fecha:$('#sf_fecha').value, motivo:$('#sf_mot').value, quien:$('#sf_quien').value, comentario:$('#sf_com').value }, $('#sf_fotos'));
+      await api('/salidas', { method:'POST', body:fd }); toast('Salida en falso registrada'); pintaSalidas(); }
+    catch(err){ toast(err.message, 1); b.disabled = false; b.textContent = 'Registrar salida en falso'; } },
+  sfBorra: async d => { if (!confirm('¿Borrar este registro?')) return; try { await api('/salidas/' + d.i, { method:'DELETE' }); pintaSalidas(); } catch(e){ toast(e.message, 1); } },
+  trFila: () => { $('#tr_g').insertAdjacentHTML('beforeend', filaGasto(S.trCat.conceptos)); },
+  trGuarda: async (d, e, b) => {
+    const gastos = [...document.querySelectorAll('#tr_g .gf')].map(r => { const o = {}; r.querySelectorAll('[data-g]').forEach(x => o[x.dataset.g] = x.value.trim()); return o; }).filter(g => parseFloat(g.monto) > 0);
+    if (!$('#tr_des').value.trim()) return toast('Escribe el destino', 1);
+    b.disabled = true; b.textContent = 'Guardando...';
+    try { const fd = await fdConFotos({ tecnico:($('#tr_tec') || {}).value || '', fecha:$('#tr_fecha').value, folio:$('#tr_folio').value, vehiculo:$('#tr_veh').value, placas:$('#tr_placas').value, km:$('#tr_km').value,
+        origen:$('#tr_ori').value, destino:$('#tr_des').value, notas:$('#tr_notas').value, gastos:JSON.stringify(gastos) }, $('#tr_fotos'));
+      await api('/traslados', { method:'POST', body:fd }); toast('Traslado registrado'); pintaTraslados(); }
+    catch(err){ toast(err.message, 1); b.disabled = false; b.textContent = 'Registrar traslado'; } },
+  trEstado: async d => { const com = d.e === 'Rechazado' ? prompt('¿Por qué se rechaza? (lo verá el técnico)') : ''; if (com === null) return;
+    try { await api('/traslados/' + d.i + '/estado', { method:'PUT', body:{ estado:d.e, comentario:com } }); toast('Traslado ' + d.e.toLowerCase()); pintaTraslados(); } catch(e){ toast(e.message, 1); } },
+  trBorra: async d => { if (!confirm('¿Borrar este traslado?')) return; try { await api('/traslados/' + d.i, { method:'DELETE' }); pintaTraslados(); } catch(e){ toast(e.message, 1); } },
+  trXls: () => bajaXlsx(S.tr.flatMap(x => (x.gastos.length ? x.gastos : [{ concepto:'', monto:'' , nota:'' }]).map(g => ({ Fecha:dmyIso(x.fecha), Técnico:x.tecnico, Vehículo:x.vehiculo, Placas:x.placas, Origen:x.origen, Destino:x.destino, Km:x.km, Folio:x.folio, Concepto:g.concepto, Detalle:g.nota, Monto:g.monto, 'Total del traslado':x.total, Estado:x.estado }))), 'Traslados', 'traslados.xlsx'),
+  agSub: d => { agSub = d.s; pintaAgenda(); },
+  calMov: d => { calM += +d.d; if (calM < 0){ calM = 11; calY--; } if (calM > 11){ calM = 0; calY++; } calSel = ''; pintaCal(); },
+  calHoy: () => { calY = 0; calSel = ymd(Date.now()); pintaCal(); },
+  calDia: d => { calSel = d.k; document.querySelectorAll('.cd.sel').forEach(x => x.classList.remove('sel')); const b = document.querySelector(`.cd[data-k="${d.k}"]`); if (b) b.classList.add('sel'); pintaCalDia(); },
+  matFila: () => $('#m_rows').insertAdjacentHTML('beforeend', filaMat()),
+  matGuarda: async (d, e, b) => {
+    const items = [...document.querySelectorAll('#m_rows .mf')].map(r => { const o = {}; r.querySelectorAll('[data-m]').forEach(x => o[x.dataset.m] = x.value.trim()); return o; }).filter(i => i.material);
+    if (!items.length) return toast('Escribe al menos un material', 1);
+    b.disabled = true;
+    try { await api('/material', { method:'POST', body:{ folio:$('#m_folio').value, fecha:$('#m_fecha').value, notas:$('#m_notas').value, items, tecnico:($('#m_tec') || {}).value || '' } }); toast('Devolución registrada'); pintaMat(); }
+    catch(err){ toast(err.message, 1); b.disabled = false; }
+  },
+  matRecibe: async d => { try { await api('/material/' + d.i + '/recibir', { method:'PUT' }); toast('Marcado como recibido'); pintaMat(); } catch(e){ toast(e.message, 1); } },
+  matBorra: async d => { if (!confirm('¿Borrar este registro?')) return; try { await api('/material/' + d.i, { method:'DELETE' }); pintaMat(); } catch(e){ toast(e.message, 1); } },
   menu: () => $('#app').classList.add('menu'), menuCierra: () => $('#app').classList.remove('menu'),
   grp: (d, e, b) => b.parentNode.classList.toggle('on'),
   escanear: d => escanear(d.n), scanCierra,
@@ -945,7 +1252,7 @@ const A = {
   borraUser: async d => { if (!confirm('¿Eliminar al usuario ' + d.u + '? Mejor desactívalo si quieres conservar su historial.')) return;
     try { await api('/usuarios/' + encodeURIComponent(d.u), { method:'DELETE' }); cerrar(); toast('Usuario eliminado'); await cargaUsuarios(); pintaUsers(); } catch(e){ toast(e.message, 1); } },
   kpiP: d => { kpiP = d.p; pintaKpi(); }, kpiAplica: () => { kpiD = $('#kd').value; kpiH = $('#kh').value; pintaKpi(); },
-  agP: d => { agP = d.p; pintaAgenda(); },
+  agP: d => { agP = d.p; pintaAgLista(); },
   saludCat: d => { saludCat = d.c; pintaSaludTabla(false); }, saludRef: () => pintaSalud(true),
   saludXls: () => { const q = saludQ.toLowerCase(); bajaXlsx((S.salud.unidades || []).filter(u => (!saludCat || u.categoria === saludCat) && (!q || [u.nombre, u.serie, u.vin, u.placas].join(' ').toLowerCase().includes(q)))
     .map(u => ({ Unidad:u.nombre, Serie:u.serie, VIN:u.vin, Placas:u.placas, 'Última comunicación':u.ultima || '', Días:u.dias ?? '', Categoría:u.categoria })), 'Salud', 'salud_equipos.xlsx'); },
