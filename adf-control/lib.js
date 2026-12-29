@@ -57,18 +57,34 @@ function kpi(servicios, p, desde, hasta, now = Date.now()) {
   return { total: stats(l), porTecnico: grupo('tecnico'), porMotivo: grupo('motivo') };
 }
 
-// Soporte en turno: quién está de turno ahora y cuántas validaciones atiende
+// Soporte en turno: quién está de turno ahora y cuántas validaciones atiende.
+// Cada soporte puede tener horario por día de la semana (horario.dias[0=domingo..6=sábado]); si no, usa su turno diario.
+// Las excepciones (día libre u horario especial en una fecha) mandan sobre el horario normal.
 const aMin = hhmm => { const m = String(hhmm || '').match(/^(\d{1,2}):(\d{2})/); return m ? +m[1] * 60 + +m[2] : null; };
-function turno(usuarios, validaciones, now = Date.now()) {
-  const l = local(now), ahora = l.h * 60 + l.min;
-  return usuarios.filter(u => u.rol === 'soporte' && u.activo !== false && u.turno).map(u => {
-    const i = aMin(u.turno.inicio), f = aMin(u.turno.fin);
-    if (i == null || f == null) return null;
-    const dentro = i < f ? ahora >= i && ahora < f : ahora >= i || ahora < f;
-    if (!dentro) return null;
+const isoDe = l => `${l.y}-${String(l.m).padStart(2, '0')}-${String(l.d).padStart(2, '0')}`;
+function turnoDia(u, iso, dow, exc = []) {
+  const e = exc.find(x => x.usuario === u.usuario && x.fecha === iso);
+  if (e) return e.libre ? null : { inicio: e.inicio, fin: e.fin, especial: true };
+  if (u.horario && u.horario.dias) { const d = u.horario.dias[dow]; return d && d.inicio && d.fin ? { inicio: d.inicio, fin: d.fin } : null; }
+  return u.turno ? { inicio: u.turno.inicio, fin: u.turno.fin } : null;
+}
+function turno(usuarios, validaciones, now = Date.now(), exc = []) {
+  const l = local(now), ahora = l.h * 60 + l.min, ay = local(now - 864e5);
+  return usuarios.filter(u => u.rol === 'soporte' && u.activo !== false).map(u => {
+    let tt = null;
+    const hoy = turnoDia(u, isoDe(l), l.dow, exc), ayer = turnoDia(u, isoDe(ay), ay.dow, exc);
+    if (hoy) { const i = aMin(hoy.inicio), f = aMin(hoy.fin); if (i != null && f != null && (i < f ? ahora >= i && ahora < f : ahora >= i)) tt = hoy; }
+    if (!tt && ayer) { const i = aMin(ayer.inicio), f = aMin(ayer.fin); if (i != null && f != null && i > f && ahora < f) tt = ayer; }   // turno nocturno que empezó ayer
+    if (!tt) return null;
     const mias = validaciones.filter(v => v.estado === 'En atención' && v.soporte === u.usuario);
-    return { nombre: u.nombre, inicio: u.turno.inicio, fin: u.turno.fin, atendiendo: mias.length, tecnicos: [...new Set(mias.map(v => v.tecnico))] };
+    return { nombre: u.nombre, inicio: tt.inicio, fin: tt.fin, especial: !!tt.especial, atendiendo: mias.length, tecnicos: [...new Set(mias.map(v => v.tecnico))] };
   }).filter(Boolean);
+}
+// Los próximos días con quién cubre soporte y en qué horario
+function semanaSoporte(usuarios, exc = [], now = Date.now(), dias = 7) {
+  const sop = usuarios.filter(u => u.rol === 'soporte' && u.activo !== false);
+  return Array.from({ length: dias }, (_, k) => { const l = local(now + k * 864e5), iso = isoDe(l);
+    return { fecha: iso, dow: l.dow, turnos: sop.map(u => { const t = turnoDia(u, iso, l.dow, exc); return t ? { usuario: u.usuario, nombre: u.nombre, ...t } : null; }).filter(Boolean) }; });
 }
 
 // Salud de equipos: días sin reportar
@@ -84,6 +100,7 @@ const CAMPOS_DEF = [
   { k: 'serie', label: 'Serie del dispositivo', on: true, req: true }, { k: 'imei', label: 'IMEI', on: true, req: true },
   { k: 'sim', label: 'Número de SIM asociado', on: true, req: false }, { k: 'economico', label: 'Número económico', on: true, req: false },
   { k: 'placas', label: 'Placas', on: true, req: true }, { k: 'vin', label: 'VIN (número de serie del vehículo)', on: true, req: false },
+  { k: 'camSerie', label: 'Serie de la cámara', on: true, req: false },
   ...[1, 2, 3, 4, 5, 6, 7, 8].map(n => ({ k: 'extra' + n, label: 'Campo extra ' + n, on: false, req: false }))];
 function mezclaCampos(g) {
   const m = {}; (Array.isArray(g) ? g : []).forEach(c => { if (c && c.k) m[c.k] = c; });
@@ -253,4 +270,4 @@ function avisosGeotab(v) {
   return a;
 }
 
-module.exports = { ESTADOS_CHECK, COMBUSTIBLE, CHECK_GRUPOS, checkValid, checkTexto, resumenCheck, ARNESES_GEOTAB, guiaGeotab, avisosGeotab, vinNormal, vinFormato, vinCheck, vinAnio, vinPais, categoriaVeh, CAT_VEH, parseVpic, reglasValidas, sugiereArnes, sinAc, CAMPOS_DEF, mezclaCampos, normFormatos, agenda, unidades, claveUnidad, waLink, MOTIVOS, ELEC, CATEGORIAS, visitaTs, rango, minutos, fmtMin, stats, kpi, turno, categoria, local };
+module.exports = { ESTADOS_CHECK, COMBUSTIBLE, CHECK_GRUPOS, checkValid, checkTexto, resumenCheck, ARNESES_GEOTAB, guiaGeotab, avisosGeotab, vinNormal, vinFormato, vinCheck, vinAnio, vinPais, categoriaVeh, CAT_VEH, parseVpic, reglasValidas, sugiereArnes, sinAc, CAMPOS_DEF, mezclaCampos, normFormatos, agenda, unidades, claveUnidad, waLink, MOTIVOS, ELEC, CATEGORIAS, visitaTs, rango, minutos, fmtMin, stats, kpi, turno, turnoDia, semanaSoporte, categoria, local };
