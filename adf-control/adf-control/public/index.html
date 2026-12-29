@@ -126,6 +126,8 @@
   .tt{display:flex;justify-content:space-between;gap:4px;font-size:12.5px;background:#e4f2fb;border-radius:4px;padding:2px 6px;margin-bottom:3px}.tt.esp{background:#fef3c7}
   .hrow{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;align-items:center;margin-bottom:6px}
   .atorado{border-color:#fca5a5!important;box-shadow:inset 4px 0 0 #dc2626}
+  .seg{display:inline-flex;background:var(--soft);border-radius:10px;padding:3px}.seg button{border:0;background:none;padding:8px 14px;border-radius:8px;font-weight:600;color:var(--mut);cursor:pointer}.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .barra{height:12px;background:var(--soft);border-radius:999px;overflow:hidden}.barra span{display:block;height:100%;border-radius:999px}
   .mono{font-family:ui-monospace,monospace;letter-spacing:.02em}
   .hist{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.hist span{font-size:11.5px;background:var(--soft);border-radius:4px;padding:1px 6px;color:var(--mut)}
   @media(min-width:1024px){
@@ -308,7 +310,7 @@ const hoyMx = () => new Date(Date.now() - 6*3600e3).toISOString().slice(0,10);
 const badge = (txt, col) => `<span class="badge" style="background:${col[0]};color:${col[1]}">${esc(txt)}</span>`;
 const COL = { 'Enviado':['#e4f2fb','#1d5f8c'], 'En curso':['#fef3c7','#92400e'], 'Pendiente de firma':['#e0e7ff','#3730a3'], 'Completado':['#d1fae5','#065f46'],
   'Pendiente':['#fee2e2','#991b1b'], 'En atención':['#fef3c7','#92400e'], 'Validada':['#d1fae5','#065f46'], 'Con observaciones':['#ffedd5','#9a3412'], 'Requiere ajuste':['#ffedd5','#9a3412'],
-  'OK':['#d1fae5','#065f46'], 'Advertencia':['#fef3c7','#92400e'], 'Crítico':['#fed7aa','#9a3412'], 'Crítico alto':['#fecaca','#991b1b'], 'Crítico severo':['#7f1d1d','#fff'], 'Desconocido':['#e2e8f0','#334155'], 'Por entregar':['#fdf0d8','#a45f00'], 'Por validar':['#fdf0d8','#a45f00'], 'Validada':['#e4f2fb','#1d5f8c'], 'Pagada':['#d1fae5','#065f46'], 'Por revisar':['#fdf0d8','#a45f00'], 'Aprobado':['#d1fae5','#065f46'], 'Rechazado':['#fee2e2','#991b1b'], 'Disponible':['#e4f2fb','#1d5f8c'], 'Instalado':['#d1fae5','#065f46'], 'Dañado':['#fee2e2','#991b1b'], 'Devuelto':['#e2e8f0','#334155'], 'Activa':['#d1fae5','#065f46'], 'Sin activar':['#e2e8f0','#334155'], 'En activación':['#fef3c7','#92400e'], 'Salida en falso':['#fee2e2','#991b1b'], 'Ticket generado':['#fdf0d8','#a45f00'], 'RMA solicitado':['#e4f2fb','#1d5f8c'], 'Equipo en almacén':['#d1fae5','#065f46'], 'Cerrado':['#e2e8f0','#334155'], 'Recibido':['#d1fae5','#065f46'] };
+  'OK':['#d1fae5','#065f46'], 'Advertencia':['#fef3c7','#92400e'], 'Crítico':['#fed7aa','#9a3412'], 'Crítico alto':['#fecaca','#991b1b'], 'Crítico severo':['#7f1d1d','#fff'], 'Desconocido':['#e2e8f0','#334155'], 'Por entregar':['#fdf0d8','#a45f00'], 'Por validar':['#fdf0d8','#a45f00'], 'Validada':['#e4f2fb','#1d5f8c'], 'Pagada':['#d1fae5','#065f46'], 'Por revisar':['#fdf0d8','#a45f00'], 'Aprobado':['#d1fae5','#065f46'], 'Rechazado':['#fee2e2','#991b1b'], 'Disponible':['#e4f2fb','#1d5f8c'], 'Instalado':['#d1fae5','#065f46'], 'Dañado':['#fee2e2','#991b1b'], 'Devuelto':['#e2e8f0','#334155'], 'Activa':['#d1fae5','#065f46'], 'Sin activar':['#e2e8f0','#334155'], 'En activación':['#fef3c7','#92400e'], 'Salida en falso':['#fee2e2','#991b1b'], 'Ticket generado':['#fdf0d8','#a45f00'], 'RMA solicitado':['#e4f2fb','#1d5f8c'], 'Equipo en almacén':['#d1fae5','#065f46'], 'Cerrado':['#e2e8f0','#334155'], 'En línea':['#d1fae5','#065f46'], 'En espera':['#e4f2fb','#1d5f8c'], 'Fuera de línea':['#fee2e2','#991b1b'], 'Recibido':['#d1fae5','#065f46'] };
 const bd = e => badge(e, COL[e] || COL.Enviado);
 function waLink(tel, texto){
   const m = String(tel || '').match(/\+?\d[\d\s().-]{8,}\d/); if (!m) return '';
@@ -574,10 +576,10 @@ function iniFirma(id){
 function limpiaSig(id){ const c = $('#' + id); c.getContext('2d').clearRect(0, 0, c.width, c.height); sigs[id] = false; }
 async function reducir(file){
   try {
-    const bmp = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const bmp = await createImageBitmap(file), k = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
     const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
     c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-    return await new Promise(r => c.toBlob(b => r(b || file), 'image/jpeg', 0.82));
+    return await new Promise(r => c.toBlob(b => r(b || file), 'image/jpeg', 0.72));
   } catch(e){ return file; }
 }
 async function generaOds(e){
@@ -1147,13 +1149,13 @@ async function pintaKpi(){
 }
 
 // ---------- Salud de equipos ----------
-let saludBase = 'todas';
+let saludBase = 'todas', saludVista = 'gps', camEst = '', camQ = '';
 async function pintaSalud(forzar){
   $('#pane').innerHTML = '<p class="text-slate-500">Consultando MyGeotab... (la primera vez puede tardar un poco por cada base)</p>';
   try { S.salud = await api('/salud?base=' + encodeURIComponent(saludBase) + (forzar ? '&forzar=1' : '')); if (me.rol === 'coord') S.gb = await api('/geotab/bases'); }
   catch(e){ $('#pane').innerHTML = `<div class="card text-red-700">${esc(e.message)}</div>`; return; }
   if (!S.salud.configurado){ $('#pane').innerHTML = me.rol === 'coord' ? panelBases(true) : `<div class="card"><p class="text-sm">Todavía no hay bases de MyGeotab conectadas. Pídeselo al coordinador.</p></div>`; return; }
-  pintaSaludTabla(true);
+  saludVista === 'cam' ? pintaCamaras(true) : pintaSaludTabla(true);
 }
 function panelBases(abierto){
   const g = S.gb || { bases:[], cuenta:null }, R = S.salud && S.salud.bases || [];
@@ -1178,14 +1180,37 @@ function panelBases(abierto){
     <button class="btn mt-3" data-a="gbAgrega">Agregar base</button>
     <p class="svc-s mt-2">El nombre de la base es el que escribes al entrar a MyGeotab (aparece en la dirección: my.geotab.com/<b>nombre_base</b>).</p></details>`;
 }
+function cabeceraSalud(){
+  const B = S.salud.bases || [], conErr = B.filter(b => b.error), camErr = B.filter(b => !b.error && b.errorCamaras), nCam = (S.salud.camaras || []).length;
+  return `${me.rol === 'coord' ? panelBases(false) : ''}
+    ${B.length > 1 ? `<div class="flex flex-wrap gap-2 mb-3"><span class="chip ${saludBase === 'todas' ? 'on' : ''}" data-a="saludBase" data-b="todas">Todas las bases</span>${B.map(b => `<span class="chip ${saludBase === b.id ? 'on' : ''}" data-a="saludBase" data-b="${esc(b.id)}">${esc(b.nombre)}${b.total != null ? ' (' + b.total + ')' : ''}</span>`).join('')}</div>` : ''}
+    ${conErr.length ? `<div class="aviso">No se pudo leer: ${conErr.map(b => `<b>${esc(b.nombre)}</b> (${esc(b.error)})`).join(' · ')}</div>` : ''}
+    ${saludVista === 'cam' && camErr.length ? `<div class="aviso">No se pudieron leer las cámaras de: ${camErr.map(b => `<b>${esc(b.nombre)}</b> (${esc(b.errorCamaras)})`).join(' · ')}</div>` : ''}
+    <div class="seg mb-3"><button class="${saludVista === 'gps' ? 'on' : ''}" data-a="saludVista" data-v="gps">GPS · GO9 (${(S.salud.unidades || []).length})</button><button class="${saludVista === 'cam' ? 'on' : ''}" data-a="saludVista" data-v="cam">Cámaras (${nCam})</button></div>`;
+}
+const camFiltro = () => { const q = camQ.toLowerCase(); return (S.salud.camaras || []).filter(c => (!camEst || (camEst === 'Fuera +7 días' ? c.estado === 'Fuera de línea' && c.dias > 7 : c.estado === camEst)) && (!q || [c.nombre, c.goSerie, c.camara, c.placas, c.base, c.marca].join(' ').toLowerCase().includes(q))); };
+function pintaCamaras(full){
+  const C = S.salud.camaras || [], n = C.length, cnt = e => C.filter(c => c.estado === e).length, fuera7 = C.filter(c => c.estado === 'Fuera de línea' && c.dias > 7).length;
+  if (full) $('#pane').innerHTML = `${cabeceraSalud()}
+    <div class="tiles mb-3">${tile('Cámaras', n)}${tile('En línea', cnt('En línea'), '#1d7a45')}${tile('En espera', cnt('En espera'), '#1d5f8c')}${tile('Fuera de línea', cnt('Fuera de línea'), '#991b1b')}</div>
+    <p class="svc-s mb-3">"En espera" es normal cuando el vehículo está apagado. Revisa las que llevan varios días <b>fuera de línea</b>.</p>
+    <div class="card"><div class="flex flex-wrap gap-2 items-center mb-3">
+      ${['', 'En línea', 'En espera', 'Fuera de línea', 'Fuera +7 días'].map(e => `<span class="chip ${camEst === e ? 'on' : ''}" data-a="camEst" data-e="${e}">${e || 'Todas'} (${e === '' ? n : e === 'Fuera +7 días' ? fuera7 : cnt(e)})</span>`).join('')}
+      <input id="cq" class="inp" style="max-width:240px;margin-left:auto" placeholder="Buscar unidad, serie, cámara..." value="${esc(camQ)}">
+      <button class="btn btn2 btns" data-a="camXls">Excel</button><button class="btn btn2 btns" data-a="saludRef">Actualizar</button></div>
+      <p class="text-xs text-slate-500 mb-2">Actualizado: ${fmtTs(S.salud.actualizado)} · se refresca cada 60 minutos.</p><div id="ctbl" class="wrap"></div></div>`;
+  document.querySelectorAll('[data-a="camEst"]').forEach(e => e.classList.toggle('on', e.dataset.e === camEst));
+  const cq = $('#cq'); if (cq && !cq._b){ cq._b = 1; cq.addEventListener('input', e => { camQ = e.target.value; pintaCamaras(false); }); }
+  const multi = saludBase === 'todas' && (S.salud.bases || []).length > 1, l = camFiltro();
+  $('#ctbl').innerHTML = `<table><thead><tr>${multi ? '<th>Base</th>' : ''}<th>Unidad</th><th>Serie GO9</th><th>Cámara</th><th>Modelo</th><th>Estado</th><th>Última conexión</th><th>Días</th></tr></thead><tbody>
+    ${l.slice(0, 1000).map(c => `<tr>${multi ? `<td>${esc(c.base)}</td>` : ''}<td>${esc(c.nombre || '—')}</td><td>${esc(c.goSerie)}</td><td class="mono">${esc(c.camara)}</td><td>${esc(c.marca)}</td><td>${bd(c.estado)}</td><td>${fmtTs(c.ultima && Date.parse(c.ultima))}</td><td>${c.dias ?? '—'}</td></tr>`).join('') || '<tr><td colspan="8" class="text-slate-500">Sin resultados.</td></tr>'}</tbody></table>`;
+}
 function pintaSaludTabla(full){
   const U = S.salud.unidades, n = U.length, cnt = c => U.filter(u => u.categoria === c).length;
   const ok = cnt('OK'), crit = U.filter(u => u.categoria.startsWith('Crítico')).length;
   const q = saludQ.toLowerCase(), l = U.filter(u => (!saludCat || u.categoria === saludCat) && (!q || [u.nombre, u.serie, u.vin, u.placas, u.base].join(' ').toLowerCase().includes(q)));
   const B = S.salud.bases || [], conErr = B.filter(b => b.error);
-  if (full) $('#pane').innerHTML = `${me.rol === 'coord' ? panelBases(false) : ''}
-    ${B.length > 1 ? `<div class="flex flex-wrap gap-2 mb-3"><span class="chip ${saludBase === 'todas' ? 'on' : ''}" data-a="saludBase" data-b="todas">Todas las bases</span>${B.map(b => `<span class="chip ${saludBase === b.id ? 'on' : ''}" data-a="saludBase" data-b="${esc(b.id)}">${esc(b.nombre)}${b.total != null ? ' (' + b.total + ')' : ''}</span>`).join('')}</div>` : ''}
-    ${conErr.length ? `<div class="aviso">No se pudo leer: ${conErr.map(b => `<b>${esc(b.nombre)}</b> (${esc(b.error)})`).join(' · ')}</div>` : ''}
+  if (full) $('#pane').innerHTML = `${cabeceraSalud()}
     <div class="grid grid-cols-3 gap-3 mb-3">
       <div class="card"><div class="text-xs text-slate-500">Unidades totales</div><div class="text-2xl font-bold">${n}</div></div>
       <div class="card"><div class="text-xs text-slate-500">GPS al día</div><div class="text-2xl font-bold">${n ? Math.round(ok * 100 / n) : 0}%</div></div>
@@ -1208,10 +1233,22 @@ function pintaSaludTabla(full){
 const guardaId = () => { if ($('#c_nombre')) cfgId = { nombre:$('#c_nombre').value, empresa:$('#c_empresa').value, lema:$('#c_lema').value, color:$('#c_color').value, nota:$('#c_nota').value, arneses:$('#c_arn').value, chkTxt:($('#c_chk') || {}).value }; };
 const nuevoFormato = () => ({ id:'', nombre:'Nuevo formato', titulo:'', elec:false, logo:false, fotos:true, check:true,
   campos: JSON.parse(JSON.stringify((cfg.formatos[0] || { campos:[] }).campos)).map(c => ({ ...c })) });
+async function pintaEspacio(){
+  const el = $('#espacio'); if (!el) return;
+  try { const d = await api('/espacio'), mb = b => (b / 1048576).toFixed(b < 10485760 ? 1 : 0), pct = Math.min(100, Math.round(d.usado * 100 / d.limite));
+    const porOrden = d.servicios ? d.archivos / d.servicios : 0, quedan = porOrden ? Math.max(0, Math.floor((d.limite - d.usado) / porOrden)) : null;
+    el.innerHTML = `<h2 class="font-bold text-lg">Espacio usado</h2>
+      <div class="barra mt-2"><span style="width:${pct}%;background:${pct > 85 ? '#dc2626' : pct > 65 ? '#f59e0b' : '#22a55a'}"></span></div>
+      <p class="mt-2"><b>${mb(d.usado)} MB</b> de ${mb(d.limite)} MB (${pct}%) · ${d.nArchivos} archivos (PDF y fotos) · ${d.servicios} servicios</p>
+      ${quedan != null ? `<p class="svc-s">Al ritmo actual (~${mb(porOrden)} MB por servicio) caben aproximadamente <b>${quedan.toLocaleString('es-MX')}</b> servicios más.</p>` : ''}
+      ${pct > 80 ? '<p class="text-sm mt-1" style="color:#b91c1c">Ya casi se llena: descarga y borra órdenes viejas, o pide ayuda para mover los archivos a un almacenamiento más grande.</p>' : ''}`; }
+  catch(e){ el.querySelector('p').textContent = e.message; }
+}
 function pintaConfig(){
+  setTimeout(pintaEspacio, 0);
   if (!cfgEdit) cfgEdit = JSON.parse(JSON.stringify(cfg.formatos));
   const X = cfgId || cfg;
-  $('#pane').innerHTML = `<div class="card mb-4"><h2 class="font-bold text-lg">Identidad</h2>
+  $('#pane').innerHTML = `<div class="card mb-4" id="espacio"><h2 class="font-bold text-lg">Espacio usado</h2><p class="svc-s">Calculando...</p></div><div class="card mb-4"><h2 class="font-bold text-lg">Identidad</h2>
     <div class="grid sm:grid-cols-2 gap-x-4">
       <div><label class="l">Nombre del sistema</label><input id="c_nombre" class="inp" value="${esc(X.nombre)}"></div>
       <div><label class="l">Nombre de la empresa (sale en el PDF)</label><input id="c_empresa" class="inp" value="${esc(X.empresa)}"></div>
@@ -1425,7 +1462,10 @@ const A = {
     try { await api('/usuarios/' + encodeURIComponent(d.u), { method:'DELETE' }); cerrar(); toast('Usuario eliminado'); await cargaUsuarios(); pintaUsers(); } catch(e){ toast(e.message, 1); } },
   kpiP: d => { kpiP = d.p; pintaKpi(); }, kpiAplica: () => { kpiD = $('#kd').value; kpiH = $('#kh').value; pintaKpi(); },
   agP: d => { agP = d.p; pintaAgLista(); },
-  saludCat: d => { saludCat = d.c; pintaSaludTabla(false); }, saludBase: d => { saludBase = d.b; saludCat = ''; pintaSalud(); },
+  saludCat: d => { saludCat = d.c; pintaSaludTabla(false); }, saludBase: d => { saludBase = d.b; saludCat = ''; camEst = ''; pintaSalud(); },
+  saludVista: d => { saludVista = d.v; d.v === 'cam' ? pintaCamaras(true) : pintaSaludTabla(true); },
+  camEst: d => { camEst = d.e; pintaCamaras(false); },
+  camXls: () => bajaXlsx(camFiltro().map(c => ({ Base:c.base, Unidad:c.nombre, Placas:c.placas, 'Serie GO9':c.goSerie, Cámara:c.camara, Modelo:c.marca, Estado:c.estado, 'Última conexión':c.ultima || '', Días:c.dias ?? '' })), 'Cámaras', 'salud_camaras.xlsx'),
   gbCuentaCambia: () => $('#gbCuenta').classList.remove('hidden'),
   gbCuenta: async (d, e, b) => { b.disabled = true; b.textContent = 'Probando...';
     try { await api('/geotab/cuenta', { method:'PUT', body:{ user:$('#gb_u').value, password:$('#gb_p').value, database:($('#gb_t') || {}).value || '' } }); toast('Cuenta guardada'); pintaSalud(); }
