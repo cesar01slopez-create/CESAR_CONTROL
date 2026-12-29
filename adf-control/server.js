@@ -1,7 +1,7 @@
 const express = require('express'), cors = require('cors'), multer = require('multer'), bcrypt = require('bcryptjs'),
   jwt = require('jsonwebtoken'), XLSX = require('xlsx'), PDFDocument = require('pdfkit'), fs = require('fs'),
   path = require('path'), crypto = require('crypto');
-const L = require('./lib'), { leerFlota } = require('./geotab');
+const L = require('./lib'), { leerFlota, probar } = require('./geotab');
 
 const PORT = process.env.PORT || 3000;
 const APP_NAME = process.env.APP_NAME || 'Órdenes de Servicio';
@@ -25,7 +25,7 @@ if (USE_PG) {
   ['sslmode', 'channel_binding'].forEach(k => u.searchParams.delete(k));
   pool = new (require('pg').Pool)({ connectionString: u.toString(), ssl: { rejectUnauthorized: false }, max: 4 });
 }
-let db = { usuarios: [], servicios: [], validaciones: [], material: [], salidas: [], traslados: [], inventario: [], comisiones: {}, rma: [], turnoExc: [], config: {} }, pend = false, guardando = false;
+let db = { usuarios: [], servicios: [], validaciones: [], material: [], salidas: [], traslados: [], inventario: [], comisiones: {}, rma: [], turnoExc: [], geotabBases: [], config: {} }, pend = false, guardando = false;
 async function volcar() {
   guardando = true;
   while (pend) {
@@ -73,7 +73,7 @@ function conf() {
 const ADMIN_USER = limpia(process.env.ADMIN_USER || 'cesar.admin').toLowerCase(), ENV_PASS = limpia(process.env.ADMIN_PASS);
 let SECRET = process.env.JWT_SECRET || '';
 function sembrar() {
-  db.usuarios = db.usuarios || []; db.servicios = db.servicios || []; db.validaciones = db.validaciones || []; db.material = db.material || []; db.salidas = db.salidas || []; db.traslados = db.traslados || []; db.inventario = db.inventario || []; db.comisiones = db.comisiones || {}; db.rma = db.rma || []; db.turnoExc = db.turnoExc || []; db.config = db.config || {};
+  db.usuarios = db.usuarios || []; db.servicios = db.servicios || []; db.validaciones = db.validaciones || []; db.material = db.material || []; db.salidas = db.salidas || []; db.traslados = db.traslados || []; db.inventario = db.inventario || []; db.comisiones = db.comisiones || {}; db.rma = db.rma || []; db.turnoExc = db.turnoExc || []; db.geotabBases = db.geotabBases || []; db.config = db.config || {};
   if (!SECRET) { db.secret = db.secret || crypto.randomBytes(32).toString('hex'); SECRET = db.secret; }
   if (ENV_PASS) {
     const hash = bcrypt.hashSync(ENV_PASS, 10), c = db.usuarios.find(u => u.usuario === ADMIN_USER);
@@ -131,7 +131,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.get('/api/version', (req, res) => res.json({ version: '5.4', app: conf().nombre }));
 const geotabCfg = () => process.env.GEOTAB_DATABASE && process.env.GEOTAB_USER && process.env.GEOTAB_PASSWORD
   ? { server: process.env.GEOTAB_SERVER, database: limpia(process.env.GEOTAB_DATABASE), user: limpia(process.env.GEOTAB_USER), password: limpia(process.env.GEOTAB_PASSWORD) } : null;
-app.get('/api/config', (req, res) => { const c = conf(); ok(res, { ...c, estadosCheck: L.ESTADOS_CHECK, combustible: L.COMBUSTIBLE, motivos: L.MOTIVOS, elecItems: L.ELEC, categorias: L.CATEGORIAS, geotab: !!geotabCfg() }); });
+app.get('/api/config', (req, res) => { const c = conf(); ok(res, { ...c, estadosCheck: L.ESTADOS_CHECK, combustible: L.COMBUSTIBLE, motivos: L.MOTIVOS, elecItems: L.ELEC, categorias: L.CATEGORIAS, geotab: !!geotabCfg() || (db.geotabBases || []).some(b => b.activo !== false) }); });
 app.put('/api/config', auth, rol('coord'), (req, res) => {
   const b = req.body, c = db.config = db.config || {};
   if (b.nombre !== undefined) c.nombre = t(b.nombre).slice(0, 60);
@@ -602,19 +602,68 @@ app.get('/api/ping', async (req, res) => {
   catch (e) { bad(res, 503, 'Base de datos no disponible: ' + e.message); }
 });
 
-// ---------- Salud de equipos (Geotab), se lee cada 60 minutos ----------
-let cache = null, leyendo = null;
+// ---------- Bases de MyGeotab: varias bases (una por cliente), con la contraseña guardada cifrada ----------
+const claveCifrado = () => crypto.createHash('sha256').update(process.env.CIFRADO_KEY || SECRET || 'adf').digest();
+function cifra(txt) { const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', claveCifrado(), iv), e = Buffer.concat([c.update(String(txt), 'utf8'), c.final()]); return [iv, c.getAuthTag(), e].map(x => x.toString('base64')).join('.'); }
+function descifra(v) { const [iv, tag, e] = String(v).split('.').map(x => Buffer.from(x, 'base64')), d = crypto.createDecipheriv('aes-256-gcm', claveCifrado(), iv); d.setAuthTag(tag); return Buffer.concat([d.update(e), d.final()]).toString('utf8'); }
+const cuenta = () => db.config.geotabCuenta || null;   // tu propia cuenta de MyGeotab, usada para todas las bases
+const credDe = b => b.user && b.pass ? { user: b.user, password: descifra(b.pass) } : cuenta() ? { user: cuenta().user, password: descifra(cuenta().pass) } : null;
+const basePublica = b => ({ id: b.id, nombre: b.nombre, database: b.database, server: b.server, propia: !!(b.user && b.pass), activo: b.activo !== false, creadoEn: b.creadoEn });
+function todasLasBases() {   // las dadas de alta en la plataforma, más la de las variables de Render si existe
+  const l = db.geotabBases.filter(b => b.activo !== false && credDe(b)).map(b => ({ id: b.id, nombre: b.nombre, cfg: () => ({ server: b.server, database: b.database, ...credDe(b) }) }));
+  const env = geotabCfg(); if (env && !db.geotabBases.some(x => nm(x.database) === nm(env.database))) l.unshift({ id: 'env', nombre: env.database, cfg: () => env });
+  return l;
+}
+const limpiaServer = v => t(v).replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+app.get('/api/geotab/bases', auth, rol('coord'), (req, res) => ok(res, { bases: db.geotabBases.map(basePublica), cuenta: cuenta() ? { user: cuenta().user } : null, env: geotabCfg() ? geotabCfg().database : '' }));
+// Guarda tu cuenta de MyGeotab; se prueba contra la primera base que escribas
+app.put('/api/geotab/cuenta', auth, rol('coord'), async (req, res) => {
+  const b = req.body || {}, user = t(b.user), password = String(b.password || ''), prueba = t(b.database) || (db.geotabBases[0] || {}).database;
+  if (!user || !password) return bad(res, 400, 'Escribe tu usuario (correo) y contraseña de MyGeotab');
+  if (prueba) { try { await probar({ server: limpiaServer(b.server) || 'my.geotab.com', database: prueba, user, password }); } catch (e) { return bad(res, 400, `MyGeotab no aceptó la cuenta en la base "${prueba}": ` + e.message); } }
+  db.config.geotabCuenta = { user, pass: cifra(password) };
+  Object.keys(cacheSalud).forEach(k => delete cacheSalud[k]); save(); ok(res);
+});
+app.delete('/api/geotab/cuenta', auth, rol('coord'), (req, res) => { delete db.config.geotabCuenta; save(); ok(res); });
+app.post('/api/geotab/bases', auth, rol('coord'), async (req, res) => {
+  const b = req.body || {}, database = t(b.database), server = limpiaServer(b.server) || 'my.geotab.com';
+  if (!database) return bad(res, 400, 'Escribe el nombre de la base de datos');
+  if (db.geotabBases.some(x => nm(x.database) === nm(database))) return bad(res, 409, 'Esa base ya está dada de alta');
+  const propia = t(b.user) && b.password, cred = propia ? { user: t(b.user), password: String(b.password) } : cuenta() ? { user: cuenta().user, password: descifra(cuenta().pass) } : null;
+  if (!cred) return bad(res, 400, 'Primero guarda tu cuenta de MyGeotab');
+  try { await probar({ server, database, ...cred }); } catch (e) { return bad(res, 400, `MyGeotab no dejó entrar a "${database}": ` + e.message); }
+  db.geotabBases.push({ id: crypto.randomBytes(5).toString('hex'), nombre: (t(b.nombre) || database).slice(0, 60), database, server, ...(propia ? { user: cred.user, pass: cifra(cred.password) } : {}), activo: true, creadoEn: Date.now() });
+  save(); ok(res);
+});
+app.put('/api/geotab/bases/:id', auth, rol('coord'), (req, res) => {
+  const x = db.geotabBases.find(v => v.id === req.params.id), b = req.body || {}; if (!x) return bad(res, 404, 'Base no encontrada');
+  if (t(b.nombre)) x.nombre = t(b.nombre).slice(0, 60);
+  if (b.activo !== undefined) x.activo = !!b.activo;
+  delete cacheSalud[x.id]; save(); ok(res);
+});
+app.delete('/api/geotab/bases/:id', auth, rol('coord'), (req, res) => { db.geotabBases = db.geotabBases.filter(v => v.id !== req.params.id); delete cacheSalud[req.params.id]; save(); ok(res); });
+
+// ---------- Salud de equipos: lee cada base de MyGeotab cada 60 minutos ----------
+const cacheSalud = {}, leyendoSalud = {};
+async function leerBase(b, forzar) {
+  const c = cacheSalud[b.id];
+  if (c && !forzar && Date.now() - c.t < 60 * 60e3) return c;
+  if (c && forzar && Date.now() - c.t < 5 * 60e3) return c;
+  leyendoSalud[b.id] = leyendoSalud[b.id] || (async () => {
+    try { const u = await leerFlota(b.cfg()); return cacheSalud[b.id] = { t: Date.now(), unidades: u, error: '' }; }
+    catch (e) { console.error('Geotab', b.nombre + ':', e.message); return cacheSalud[b.id] = { t: Date.now(), unidades: (c && c.unidades) || [], error: e.message }; }
+    finally { delete leyendoSalud[b.id]; }
+  })();
+  return leyendoSalud[b.id];
+}
 app.get('/api/salud', auth, rol('coord', 'soporte'), async (req, res) => {
-  const cfg = geotabCfg();
-  if (!cfg) return ok(res, { configurado: false });
-  const forzar = req.query.forzar === '1' && (!cache || Date.now() - cache.t > 5 * 60e3);
-  try {
-    if (!cache || forzar || Date.now() - cache.t > 60 * 60e3) {
-      leyendo = leyendo || leerFlota(cfg).finally(() => { leyendo = null; });
-      cache = { t: Date.now(), unidades: await leyendo };
-    }
-    ok(res, { configurado: true, actualizado: cache.t, unidades: cache.unidades });
-  } catch (e) { console.error('Geotab:', e.message); bad(res, 502, 'No se pudo leer Geotab: ' + e.message); }
+  const bases = todasLasBases();
+  if (!bases.length) return ok(res, { configurado: false });
+  const sel = t(req.query.base), elegidas = sel && sel !== 'todas' ? bases.filter(b => b.id === sel) : bases;
+  const r = await Promise.all(elegidas.map(b => leerBase(b, req.query.forzar === '1')));
+  const resumen = bases.map(b => { const c = cacheSalud[b.id]; return { id: b.id, nombre: b.nombre, total: c ? c.unidades.length : null, error: c ? c.error : '', actualizado: c ? c.t : null }; });
+  ok(res, { configurado: true, bases: resumen, base: sel || 'todas', actualizado: Math.min(...r.map(x => x.t)),
+    unidades: elegidas.flatMap((b, i) => r[i].unidades.map(u => ({ ...u, base: b.nombre }))).sort((a, b) => (b.dias ?? 1e9) - (a.dias ?? 1e9)) });
 });
 
 // ---------- ODS en PDF ----------
