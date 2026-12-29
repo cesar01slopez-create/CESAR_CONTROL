@@ -596,6 +596,19 @@ app.put('/api/rma/:id', auth, rol('coord'), (req, res) => {
 });
 app.delete('/api/rma/:id', auth, rol('coord'), (req, res) => { db.rma = db.rma.filter(v => v.id !== req.params.id); save(); ok(res); });
 
+// ---------- Espacio usado en la base de datos (para no llenar el plan gratuito) ----------
+app.get('/api/espacio', auth, rol('coord'), async (req, res) => {
+  const limite = (parseInt(process.env.DB_LIMITE_MB, 10) || 500) * 1048576;
+  try {
+    if (USE_PG) {
+      const r = await pool.query(`SELECT pg_database_size(current_database())::bigint AS total, (SELECT COALESCE(SUM(octet_length(datos)),0) FROM ${P}pdfs)::bigint AS archivos, (SELECT COUNT(*) FROM ${P}pdfs)::int AS n`);
+      const x = r.rows[0]; return ok(res, { usado: +x.total, archivos: +x.archivos, nArchivos: x.n, limite, servicios: db.servicios.length });
+    }
+    let archivos = 0, n = 0; try { for (const f of fs.readdirSync(ODS)) { archivos += fs.statSync(path.join(ODS, f)).size; n++; } } catch (e) {}
+    ok(res, { usado: archivos, archivos, nArchivos: n, limite, servicios: db.servicios.length, local: true });
+  } catch (e) { bad(res, 500, 'No se pudo medir el espacio: ' + e.message); }
+});
+
 // ---------- Despertador: una consulta ligera a la base para que el proveedor gratuito no la pause por inactividad ----------
 app.get('/api/ping', async (req, res) => {
   try { if (USE_PG) await pool.query('select 1'); res.set('Cache-Control', 'no-store'); ok(res, { ts: Date.now() }); }
@@ -650,8 +663,8 @@ async function leerBase(b, forzar) {
   if (c && !forzar && Date.now() - c.t < 60 * 60e3) return c;
   if (c && forzar && Date.now() - c.t < 5 * 60e3) return c;
   leyendoSalud[b.id] = leyendoSalud[b.id] || (async () => {
-    try { const u = await leerFlota(b.cfg()); return cacheSalud[b.id] = { t: Date.now(), unidades: u, error: '' }; }
-    catch (e) { console.error('Geotab', b.nombre + ':', e.message); return cacheSalud[b.id] = { t: Date.now(), unidades: (c && c.unidades) || [], error: e.message }; }
+    try { const r = await leerFlota(b.cfg()); return cacheSalud[b.id] = { t: Date.now(), unidades: r.unidades, camaras: r.camaras, errorCamaras: r.errorCamaras, error: '' }; }
+    catch (e) { console.error('Geotab', b.nombre + ':', e.message); return cacheSalud[b.id] = { t: Date.now(), unidades: (c && c.unidades) || [], camaras: (c && c.camaras) || [], errorCamaras: '', error: e.message }; }
     finally { delete leyendoSalud[b.id]; }
   })();
   return leyendoSalud[b.id];
@@ -661,9 +674,10 @@ app.get('/api/salud', auth, rol('coord', 'soporte'), async (req, res) => {
   if (!bases.length) return ok(res, { configurado: false });
   const sel = t(req.query.base), elegidas = sel && sel !== 'todas' ? bases.filter(b => b.id === sel) : bases;
   const r = await Promise.all(elegidas.map(b => leerBase(b, req.query.forzar === '1')));
-  const resumen = bases.map(b => { const c = cacheSalud[b.id]; return { id: b.id, nombre: b.nombre, total: c ? c.unidades.length : null, error: c ? c.error : '', actualizado: c ? c.t : null }; });
+  const resumen = bases.map(b => { const c = cacheSalud[b.id]; return { id: b.id, nombre: b.nombre, total: c ? c.unidades.length : null, camaras: c && c.camaras ? c.camaras.length : null, error: c ? c.error : '', errorCamaras: c ? c.errorCamaras || '' : '', actualizado: c ? c.t : null }; });
   ok(res, { configurado: true, bases: resumen, base: sel || 'todas', actualizado: Math.min(...r.map(x => x.t)),
-    unidades: elegidas.flatMap((b, i) => r[i].unidades.map(u => ({ ...u, base: b.nombre }))).sort((a, b) => (b.dias ?? 1e9) - (a.dias ?? 1e9)) });
+    unidades: elegidas.flatMap((b, i) => r[i].unidades.map(u => ({ ...u, base: b.nombre }))).sort((a, b) => (b.dias ?? 1e9) - (a.dias ?? 1e9)),
+    camaras: elegidas.flatMap((b, i) => (r[i].camaras || []).map(c => ({ ...c, base: b.nombre }))).sort((a, b) => (b.dias ?? 1e9) - (a.dias ?? 1e9)) });
 });
 
 // ---------- ODS en PDF ----------
