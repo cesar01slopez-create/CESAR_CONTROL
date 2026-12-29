@@ -10,6 +10,12 @@ async function rpc(host, method, params, f) {
   return d.result;
 }
 
+// Solo comprueba que la base, el usuario y la contraseña funcionen
+async function probar(cfg, f = fetch) {
+  const auth = await rpc(cfg.server || 'my.geotab.com', 'Authenticate', { database: cfg.database, userName: cfg.user, password: cfg.password }, f);
+  return { ok: true, servidor: auth.path && auth.path !== 'ThisServer' ? auth.path : (cfg.server || 'my.geotab.com') };
+}
+
 async function leerFlota(cfg, f = fetch, now = Date.now()) {
   const host0 = cfg.server || 'my.geotab.com';
   const auth = await rpc(host0, 'Authenticate', { database: cfg.database, userName: cfg.user, password: cfg.password }, f);
@@ -25,4 +31,4 @@ async function leerFlota(cfg, f = fetch, now = Date.now()) {
   }).sort((a, b) => (b.dias ?? 1e9) - (a.dias ?? 1e9));
 }
 
-module.exports = { leerFlota };
+module.exports = { leerFlota, probar };
