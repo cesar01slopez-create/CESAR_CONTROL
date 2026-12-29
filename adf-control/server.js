@@ -25,7 +25,7 @@ if (USE_PG) {
   ['sslmode', 'channel_binding'].forEach(k => u.searchParams.delete(k));
   pool = new (require('pg').Pool)({ connectionString: u.toString(), ssl: { rejectUnauthorized: false }, max: 4 });
 }
-let db = { usuarios: [], servicios: [], validaciones: [], material: [], salidas: [], traslados: [], inventario: [], comisiones: {}, config: {} }, pend = false, guardando = false;
+let db = { usuarios: [], servicios: [], validaciones: [], material: [], salidas: [], traslados: [], inventario: [], comisiones: {}, rma: [], turnoExc: [], config: {} }, pend = false, guardando = false;
 async function volcar() {
   guardando = true;
   while (pend) {
@@ -73,7 +73,7 @@ function conf() {
 const ADMIN_USER = limpia(process.env.ADMIN_USER || 'cesar.admin').toLowerCase(), ENV_PASS = limpia(process.env.ADMIN_PASS);
 let SECRET = process.env.JWT_SECRET || '';
 function sembrar() {
-  db.usuarios = db.usuarios || []; db.servicios = db.servicios || []; db.validaciones = db.validaciones || []; db.material = db.material || []; db.salidas = db.salidas || []; db.traslados = db.traslados || []; db.inventario = db.inventario || []; db.comisiones = db.comisiones || {}; db.config = db.config || {};
+  db.usuarios = db.usuarios || []; db.servicios = db.servicios || []; db.validaciones = db.validaciones || []; db.material = db.material || []; db.salidas = db.salidas || []; db.traslados = db.traslados || []; db.inventario = db.inventario || []; db.comisiones = db.comisiones || {}; db.rma = db.rma || []; db.turnoExc = db.turnoExc || []; db.config = db.config || {};
   if (!SECRET) { db.secret = db.secret || crypto.randomBytes(32).toString('hex'); SECRET = db.secret; }
   if (ENV_PASS) {
     const hash = bcrypt.hashSync(ENV_PASS, 10), c = db.usuarios.find(u => u.usuario === ADMIN_USER);
@@ -253,22 +253,48 @@ app.post('/api/servicios/:folio/abrir', auth, rol('tec'), (req, res) => {
   if (s.estatus === 'Enviado') { s.estatus = 'En curso'; s.abiertoEn = Date.now(); save(); }
   ok(res);
 });
+// Carga masiva con la plantilla de Excel (hoja "Servicios", 16 columnas). Revisa cada fila y dice qué le falta.
+const sinAc2 = v => L.sinAc(t(v)).toLowerCase();
+function fechaXls(v) {
+  const x = t(v); let m;
+  if (/^\d{5}(\.\d+)?$/.test(x)) { const d = new Date(Math.round((parseFloat(x) - 25569) * 864e5)); return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${d.getUTCFullYear()}`; }
+  if ((m = x.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return `${m[3].padStart(2, '0')}/${m[2].padStart(2, '0')}/${m[1]}`;
+  if ((m = x.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/))) return `${m[1].padStart(2, '0')}/${m[2].padStart(2, '0')}/${m[3].length === 2 ? '20' + m[3] : m[3]}`;
+  return '';
+}
+function horaXls(v) {
+  const x = t(v).toLowerCase(); let m;
+  if (/^0?\.\d+$/.test(x)) { const min = Math.round(parseFloat(x) * 1440); return `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`; }
+  if ((m = x.match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*(a\.?\s*m\.?|p\.?\s*m\.?)?$/))) { let h = +m[1]; if (m[3] && m[3][0] === 'p' && h < 12) h += 12; if (m[3] && m[3][0] === 'a' && h === 12) h = 0; return h < 24 && +m[2] < 60 ? `${String(h).padStart(2, '0')}:${m[2]}` : ''; }
+  return '';
+}
 app.post('/api/servicios/importar', auth, rol('coord'), up.single('archivo'), (req, res) => {
   try {
+    if (!req.file) return bad(res, 400, 'Elige el archivo de Excel');
     const wb = XLSX.read(req.file.buffer, { type: 'buffer' });
     const rows = XLSX.utils.sheet_to_json(wb.Sheets['Servicios'] || wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: '' }).slice(1);
-    let n = 0, dup = 0; const malas = [];
+    const tecs = db.usuarios.filter(u => u.rol === 'tec' && u.activo !== false);
+    let n = 0, dup = 0; const errores = [];
     rows.forEach((r, i) => {
-      const [folio, tecnico, fecha, hora, motivo, camara, accesorios, cliente, razon, lugar, recibe, contacto, ciudad, edo, proveedor, instalador] = r.map(t);
+      const fila = i + 2, [folio, tecnico0, fecha0, hora0, motivo0, camara, accesorios, cliente, razon, lugar, recibe, contacto, ciudad, edo, proveedor, instalador] = r.map(t);
+      if (!r.some(x => t(x))) return;
       if (!folio || nm(folio) === 'EJEMPLO') return;
-      if (![tecnico, fecha, hora, motivo, cliente, razon, lugar, recibe, contacto, ciudad, edo].every(Boolean)) return malas.push(i + 2);
-      if (db.servicios.some(s => nm(s.folio) === nm(folio))) return dup++;
-      db.servicios.push(nuevoServicio({ folio, tecnico, fecha, hora, motivo, camara: /^s/i.test(camara) ? 'Sí' : 'No', accesorios, cliente, razon, lugar, recibe, contacto, ciudad, edo,
+      const falta = [['Técnico', tecnico0], ['Fecha', fecha0], ['Hora', hora0], ['Motivo', motivo0], ['Nombre del cliente', cliente], ['Razón social', razon], ['Lugar de atención', lugar], ['Quien recibe', recibe], ['Contacto', contacto], ['Ciudad', ciudad], ['Estado', edo]].filter(x => !x[1]).map(x => x[0]);
+      if (falta.length) return errores.push({ fila, folio, motivo: 'Falta: ' + falta.join(', ') });
+      const tec = tecs.find(u => sinAc2(u.nombre) === sinAc2(tecnico0));
+      if (!tec) return errores.push({ fila, folio, motivo: `El técnico "${tecnico0}" no existe o está inactivo (debe escribirse igual que en Usuarios)` });
+      const motivo = L.MOTIVOS.find(m => sinAc2(m) === sinAc2(motivo0));
+      if (!motivo) return errores.push({ fila, folio, motivo: `Motivo "${motivo0}" no válido (usa: ${L.MOTIVOS.join(', ')})` });
+      const fecha = fechaXls(fecha0), hora = horaXls(hora0);
+      if (!fecha) return errores.push({ fila, folio, motivo: `Fecha "${fecha0}" no válida (usa dd/mm/aaaa)` });
+      if (!hora) return errores.push({ fila, folio, motivo: `Hora "${hora0}" no válida (usa HH:MM)` });
+      if (db.servicios.some(s => nm(s.folio) === nm(folio))) { dup++; return errores.push({ fila, folio, motivo: 'Ese folio ya existe (no se volvió a cargar)' }); }
+      db.servicios.push(nuevoServicio({ folio, tecnico: tec.nombre, fecha, hora, motivo, camara: /^s/i.test(camara) ? 'Sí' : 'No', accesorios, cliente, razon, lugar, recibe, contacto, ciudad, edo,
         ...(proveedor ? { proveedor } : {}), ...(instalador ? { instalador } : {}) }));
       n++;
     });
-    save(); ok(res, { cargados: n, repetidos: dup, filasIncompletas: malas });
-  } catch (e) { bad(res, 400, 'No se pudo leer el Excel'); }
+    save(); ok(res, { cargados: n, repetidos: dup, errores, filasIncompletas: errores.map(e => e.fila) });
+  } catch (e) { bad(res, 400, 'No se pudo leer el Excel: ' + e.message); }
 });
 
 // ---------- Agenda e historial por unidad ----------
@@ -509,7 +535,72 @@ app.put('/api/validaciones/:id/resolver', auth, rol('soporte', 'coord'), (req, r
 app.delete('/api/validaciones/:id', auth, rol('coord'), (req, res) => { db.validaciones = db.validaciones.filter(v => v.id !== req.params.id); save(); ok(res); });
 
 // ---------- Soporte en turno ----------
-app.get('/api/turno', auth, (req, res) => ok(res, { turno: L.turno(db.usuarios, db.validaciones) }));
+app.get('/api/turno', auth, (req, res) => ok(res, { turno: L.turno(db.usuarios, db.validaciones, Date.now(), db.turnoExc) }));
+
+// ---------- Horario de soporte: horario por día de la semana y excepciones (día libre u horario especial) ----------
+const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+app.get('/api/horario', auth, rol('coord', 'tec', 'soporte'), (req, res) => {
+  const hoy = new Date(Date.now() - 6 * 3600e3).toISOString().slice(0, 10);
+  const sop = db.usuarios.filter(u => u.rol === 'soporte' && u.activo !== false).map(u => ({ usuario: u.usuario, nombre: u.nombre, telefono: u.telefono || '',
+    dias: Array.from({ length: 7 }, (_, d) => u.horario && u.horario.dias ? (u.horario.dias[d] || null) : (u.turno ? { inicio: u.turno.inicio, fin: u.turno.fin } : null)) }));
+  ok(res, { soportes: sop, dias: DIAS, semana: L.semanaSoporte(db.usuarios, db.turnoExc, Date.now(), 14),
+    excepciones: db.turnoExc.filter(e => e.fecha >= hoy).sort((a, b) => a.fecha.localeCompare(b.fecha)).map(e => ({ ...e, nombre: (db.usuarios.find(u => u.usuario === e.usuario) || {}).nombre || e.usuario })) });
+});
+app.put('/api/horario/:usuario', auth, rol('coord'), (req, res) => {
+  const u = db.usuarios.find(x => x.usuario === req.params.usuario && x.rol === 'soporte'); if (!u) return bad(res, 404, 'Soporte no encontrado');
+  const ent = Array.isArray(req.body.dias) ? req.body.dias : [], dias = {};
+  for (let d = 0; d < 7; d++) { const x = ent[d]; if (x && x.inicio && x.fin) { const i = hhmm(x.inicio), f = hhmm(x.fin); if (!i || !f) return bad(res, 400, 'Horario no válido el ' + DIAS[d]); dias[d] = { inicio: i, fin: f }; } }
+  u.horario = { dias }; const primero = Object.values(dias)[0]; if (primero) u.turno = { ...primero };
+  save(); ok(res);
+});
+app.post('/api/horario/excepciones', auth, rol('coord'), (req, res) => {
+  const b = req.body || {}, u = db.usuarios.find(x => x.usuario === t(b.usuario) && x.rol === 'soporte'); if (!u) return bad(res, 400, 'Elige el soporte');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(t(b.fecha))) return bad(res, 400, 'Elige la fecha');
+  const libre = !!b.libre, i = hhmm(b.inicio), f = hhmm(b.fin);
+  if (!libre && (!i || !f)) return bad(res, 400, 'Escribe el horario especial (inicio y fin)');
+  db.turnoExc = db.turnoExc.filter(e => !(e.usuario === u.usuario && e.fecha === t(b.fecha)));
+  db.turnoExc.push({ id: crypto.randomBytes(5).toString('hex'), usuario: u.usuario, fecha: t(b.fecha), libre, ...(libre ? {} : { inicio: i, fin: f }), nota: t(b.nota).slice(0, 120) });
+  const viejo = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10); db.turnoExc = db.turnoExc.filter(e => e.fecha >= viejo);
+  save(); ok(res);
+});
+app.delete('/api/horario/excepciones/:id', auth, rol('coord'), (req, res) => { db.turnoExc = db.turnoExc.filter(e => e.id !== req.params.id); save(); ok(res); });
+
+// ---------- RMA: equipo con falla → ticket → RMA solicitado → equipo nuevo en almacén ----------
+const EST_RMA = ['Ticket generado', 'RMA solicitado', 'Equipo en almacén', 'Cerrado'];
+app.get('/api/rma', auth, rol('coord', 'tec', 'soporte'), (req, res) => ok(res, { rma: mios(req, db.rma).slice().reverse(), estados: EST_RMA }));
+app.post('/api/rma', auth, rol('coord', 'tec'), (req, res) => {
+  const b = req.body || {}, r = servDe(req, b.folio); if (r.err) return bad(res, ...r.err);
+  const serie = nm(b.serieFalla).replace(/\s+/g, ''); if (!serie) return bad(res, 400, 'Escribe la serie del equipo con falla');
+  if (!t(b.falla)) return bad(res, 400, 'Describe la falla');
+  if (db.rma.some(x => x.serieFalla === serie && x.estado !== 'Cerrado')) return bad(res, 409, 'Esa serie ya tiene un RMA abierto');
+  const estado = req.u.rol === 'coord' && EST_RMA.includes(t(b.estado)) ? t(b.estado) : 'Ticket generado', ahora = Date.now();
+  db.rma.push({ id: crypto.randomBytes(5).toString('hex'), tecnico: deQuien(req, b), folio: r.s ? r.s.folio : '', cliente: r.s ? r.s.cliente : t(b.cliente).slice(0, 80),
+    serieFalla: serie, imei: t(b.imei).slice(0, 20), falla: t(b.falla).slice(0, 400), ticket: t(b.ticket).slice(0, 40), numRma: t(b.numRma).slice(0, 40), serieNueva: '', notas: t(b.notas).slice(0, 400),
+    estado, historial: [{ estado, por: req.u.nombre, en: ahora }], creadoEn: ahora, cambioEn: ahora });
+  // El equipo con falla sale como dañado del almacén si estaba dado de alta
+  (db.inventario || []).forEach(i => { if (nm(i.serie) === serie && ['Disponible', 'Instalado'].includes(i.estado)) i.estado = 'Dañado'; });
+  save(); ok(res);
+});
+app.put('/api/rma/:id', auth, rol('coord'), (req, res) => {
+  const x = db.rma.find(v => v.id === req.params.id), b = req.body || {}; if (!x) return bad(res, 404, 'RMA no encontrado');
+  ['ticket', 'numRma', 'notas', 'falla'].forEach(k => { if (b[k] !== undefined) x[k] = t(b[k]).slice(0, 400); });
+  if (b.serieNueva !== undefined) x.serieNueva = nm(b.serieNueva).replace(/\s+/g, '');
+  const e = t(b.estado);
+  if (e && EST_RMA.includes(e) && e !== x.estado) { x.estado = e; x.cambioEn = Date.now(); x.historial.push({ estado: e, por: req.u.nombre, en: x.cambioEn }); }
+  let agregado = false;
+  if (t(b.asignarA) && x.serieNueva && ['Equipo en almacén', 'Cerrado'].includes(x.estado) && !db.inventario.some(i => nm(i.serie) === x.serieNueva && i.estado === 'Disponible')) {
+    db.inventario.push({ id: crypto.randomBytes(5).toString('hex'), tecnico: t(b.asignarA), tipo: 'GO9', descripcion: 'Reemplazo RMA ' + (x.numRma || x.serieFalla), serie: x.serieNueva, cantidad: 1, estado: 'Disponible', creadoEn: Date.now(), por: req.u.nombre });
+    x.asignadoA = t(b.asignarA); agregado = true;
+  }
+  save(); ok(res, { agregado });
+});
+app.delete('/api/rma/:id', auth, rol('coord'), (req, res) => { db.rma = db.rma.filter(v => v.id !== req.params.id); save(); ok(res); });
+
+// ---------- Despertador: una consulta ligera a la base para que el proveedor gratuito no la pause por inactividad ----------
+app.get('/api/ping', async (req, res) => {
+  try { if (USE_PG) await pool.query('select 1'); res.set('Cache-Control', 'no-store'); ok(res, { ts: Date.now() }); }
+  catch (e) { bad(res, 503, 'Base de datos no disponible: ' + e.message); }
+});
 
 // ---------- Salud de equipos (Geotab), se lee cada 60 minutos ----------
 let cache = null, leyendo = null;
@@ -597,62 +688,116 @@ function tablaElec(d, s) {
   d.x = 40; d.y = y0 + rh * (ELEC.length + 1) + 12;
 }
 
+// ODS con el diseño de la orden de servicio de la flotilla (formato Word de AT&T): 4 hojas
+const ATT_CY = '#00BFFF', ATT_LOGO = path.join(__dirname, 'public', 'ods-logo-att.png'), ODS_VEH = path.join(__dirname, 'public', 'ods-vehiculo.jpg');
+const NOTA_ODS = 'Nota: Recuerda que antes de concluir tu visita, es necesario comunicarte a Call Center para que nuestro cliente responda la encuesta de satisfacción. Posteriormente debes compartir el estatus de tu visita al ejecutivo. CC: 55-7100-2854. Soporte Técnico CLIENTE comunicarse al 01 800 211 4012';
+const leeSiExiste = f => { try { return fs.existsSync(f) ? fs.readFileSync(f) : null; } catch (e) { return null; } };
+function attBand(d, txt, y) { d.rect(30, y, 552, 20).fill(ATT_CY); d.fillColor('#111').font('Helvetica').fontSize(10).text(txt, 30, y + 6, { width: 552, align: 'center', lineBreak: false }); return y + 30; }
+function attCampo(d, label, v, x, y, w) {
+  d.font('Helvetica').fontSize(8).fillColor('#111').text(label, x, y, { width: w, lineBreak: false });
+  d.fontSize(10).text(t(v) || ' ', x + 4, y + 13, { width: w - 8, lineBreak: false, ellipsis: true });
+  d.moveTo(x, y + 27).lineTo(x + w, y + 27).lineWidth(.6).strokeColor('#111').stroke();
+  return y + 40;
+}
+function attFoto(d, buf, x, y, w, h, borde = true) {
+  if (borde) d.rect(x, y, w, h).lineWidth(.6).strokeColor('#111').stroke();
+  if (buf) try { d.image(buf, x + 3, y + 3, { fit: [w - 6, h - 6], align: 'center', valign: 'center' }); } catch (e) { d.font('Helvetica').fontSize(7).fillColor('#a00').text('(imagen no compatible)', x + 4, y + 4, { width: w - 8 }); }
+}
+function attEvidencias(d, titulo, fotos, y) {
+  if (!fotos.length) return y;
+  if (y > 600) { d.addPage(); y = 30; }
+  y = attBand(d, titulo, y);
+  const cw = 184, ch = 135;
+  fotos.forEach((f, i) => {
+    const c = i % 3; if (c === 0 && i) y += ch + 10;
+    if (c === 0 && y + ch > 745) { d.addPage(); y = 30; }
+    attFoto(d, f.buffer, 30 + c * cw, y, cw - 8, ch, false);
+  });
+  return y + ch + 18;
+}
 function renderODS(d, s, files, b, C, logo, F) {
-  CY = C.color;
-  let conLogo = false;
-  if (F.logo && logo) { try { d.image(logo, 40, 26, { height: 38 }); conLogo = true; } catch (e) {} }
-  d.fillColor('#111').font('Helvetica-Bold').fontSize(16).text(F.titulo, 40, 32, { width: 532, align: 'center' });
-  if (C.empresa) d.font('Helvetica').fontSize(9).fillColor('#666').text(C.empresa, 40, 53, { width: 532, align: 'center' });
-  d.moveTo(40, 69).lineTo(572, 69).lineWidth(1.2).strokeColor(CY).stroke();
-  d.y = 78; d.x = 40;
-  row(d, [['Empresa', s.proveedor], ['Folio', s.folio]]); row(d, [['Técnico', s.tecnico], ['Fecha de visita', `${s.fecha} ${s.hora || ''}`]]);
-  band(d, 'MOTIVO DE LA VISITA');
-  const y0 = d.y;
-  MOT.forEach((m, i) => {
-    const x = 40 + (i % 4) * 133, y = y0 + Math.floor(i / 4) * 20;
-    d.rect(x, y, 11, 11).lineWidth(.8).strokeColor('#111').stroke();
-    if (s.motivo === m) d.font('Helvetica-Bold').fontSize(10).fillColor('#111').text('X', x + 2.5, y + 1.5, { lineBreak: false });
-    d.font('Helvetica').fontSize(9.5).fillColor('#111').text(m, x + 16, y + 1.5, { lineBreak: false });
+  const logoAtt = leeSiExiste(ATT_LOGO) || logo, veh = leeSiExiste(ODS_VEH), uno = k => (files[k] || [])[0];
+  // Hoja 1: encabezado, motivo y datos generales
+  if (logoAtt) try { d.image(logoAtt, 30, 22, { height: 46 }); } catch (e) {}
+  d.fillColor('#111').font('Helvetica').fontSize(13).text('Orden de servicio de la flotilla', 200, 34, { width: 300, lineBreak: false });
+  const par = (l, v, x, y) => { d.font('Helvetica').fontSize(8.5).fillColor('#111').text(l, x, y, { lineBreak: false }); d.text(t(v), x + d.widthOfString(l) + 10, y, { width: 200, lineBreak: false, ellipsis: true }); };
+  par('Proveedor:', s.proveedor, 30, 96); par('Folio acuerdo:', s.folio, 330, 96);
+  par('Instalador:', s.instalador, 30, 128); par('Fecha de visita:', s.fecha, 330, 128);
+  let y = attBand(d, 'MOTIVO DE LA VISITA', 158);
+  L.MOTIVOS.forEach((m, i) => {
+    const x = 45 + (i % 4) * 132, yy = y + Math.floor(i / 4) * 26;
+    d.font('Helvetica').fontSize(8.5).fillColor('#111').text(m, x, yy + 3, { width: 72, lineBreak: false });
+    d.rect(x + 76, yy, 34, 14).lineWidth(.6).strokeColor('#111').stroke();
+    if (s.motivo === m) d.font('Helvetica').fontSize(9).text('X', x + 76, yy + 3, { width: 34, align: 'center', lineBreak: false });
   });
-  d.x = 40; d.y = y0 + 46;
-  row(d, [['Instalación accesorios', [s.camara === 'Sí' ? 'Cámara' : '', s.accesorios].filter(Boolean).join(', ')]]);
-  band(d, 'DATOS GENERALES');
-  [['Nombre del cliente', s.cliente], ['Razón social', s.razon], ['Lugar de atención', s.lugar], ['Nombre de quien recibe al técnico', s.recibe], ['Números de contacto', s.contacto], ['Ciudad', s.ciudad], ['Estado', s.edo]]
-    .forEach(r => row(d, [r]));
-  band(d, 'EQUIPO INSTALADO');
-  const campos = F.campos.filter(c => c.on);
-  for (let i = 0; i < campos.length; i += 2) row(d, campos.slice(i, i + 2).map(c => [c.label, s[c.k]]));
-  if (s.vMarca || s.vModelo) row(d, [['Vehículo', [s.vMarca, s.vModelo, s.vAnio].filter(Boolean).join(' ') + (s.vTipo ? ' · ' + s.vTipo : '')]]);
-  if (s.arnes) row(d, [['Arnés utilizado', s.arnes]]);
-  row(d, [['Comentario del técnico', s.comentario]]);
-  tablaElec(d, s);
-  bloqueCheck(d, s);
+  y += 64;
+  d.font('Helvetica').fontSize(8.5).fillColor('#111').text('Instalación accesorios:', 45, y, { lineBreak: false });
+  d.text([s.camara === 'Sí' ? 'Cámara' : '', s.accesorios].filter(Boolean).join(', '), 160, y, { width: 380, lineBreak: false, ellipsis: true });
+  d.moveTo(155, y + 12).lineTo(545, y + 12).lineWidth(.6).strokeColor('#111').stroke();
+  y = attBand(d, 'DATOS GENERALES', y + 30);
+  [['Nombre del cliente:', s.cliente], ['Razón Social:', s.razon], ['Lugar de atención:', s.lugar], ['Nombre de quien recibe al técnico:', s.recibe], ['Números de contacto:', s.contacto], ['Ciudad:', s.ciudad], ['Estado:', s.edo]]
+    .forEach(([l, v]) => { y = attCampo(d, l, v, 42, y, 510) + 2; });
 
-  const fotos = [['Foto del dispositivo (serie)', files.foto_adherible], ['Foto del IMEI / SIM', files.foto_imei_camara], ['Foto de placas / unidad', files.foto_vin]]
-    .map(([l, a]) => [l, a && a[0]]).concat(Object.keys(files).filter(k => !['foto_adherible', 'foto_imei_camara', 'foto_vin'].includes(k))
-      .flatMap(k => files[k].map((f, i) => [k === 'foto_tablero' ? 'Instalación ' + (i + 1) : k.replace(/^foto_/, '').replace(/_/g, ' '), f]))).filter(x => x[1]);
-  if (fotos.length && F.fotos) {
-    if (d.y > 420) d.addPage();
-    band(d, 'EVIDENCIA FOTOGRÁFICA'); let col = 0, y = d.y;
-    fotos.forEach(([l, f]) => {
-      if (col === 0) { if (d.y > 540) { d.addPage(); } y = d.y; }
-      const x = 40 + col * 272;
-      try { d.image(f.buffer, x, y, { fit: [256, 175] }); } catch (e) { d.font('Helvetica').fontSize(8).fillColor('#a00').text('(formato de imagen no compatible, usa JPG o PNG)', x, y, { width: 256 }); }
-      d.font('Helvetica').fontSize(8).fillColor('#555').text(l, x, y + 180, { width: 256 });
-      if (++col === 2) { col = 0; d.y = y + 200; }
-    });
-    if (col) d.y = y + 200; d.x = 40;
-  }
-  if (d.y > 560) d.addPage(); band(d, 'FIRMAS'); const fy = d.y + 4;
-  [[dataImg(b.firmaCliente), 'Nombre y firma de conformidad del cliente', b.nombreCliente || s.recibe], [dataImg(b.firmaTecnico), 'Nombre y firma del técnico', s.tecnico]].forEach(([img, l, n], i) => {
-    const x = 40 + i * 280;
-    if (img) try { d.image(img, x, fy, { fit: [240, 70] }); } catch (e) {}
-    d.moveTo(x, fy + 76).lineTo(x + 240, fy + 76).lineWidth(.5).strokeColor('#111').stroke();
-    d.font('Helvetica').fontSize(10).fillColor('#111').text(t(n), x, fy + 80, { width: 240 }); d.fontSize(7.5).fillColor('#666').text(l, x, fy + 94, { width: 240 });
+  // Hoja 2: dispositivo Geotab y cámara
+  d.addPage(); y = attBand(d, 'DATOS GENERALES DEL DISPOSITIVO GEOTAB', 30);
+  let yl = y + 6; [['Serie:', s.serie], ['IMEI:', s.imei], ['Arnés:', s.arnes]].forEach(([l, v]) => { yl = attCampo(d, l, v, 45, yl, 255); });
+  d.font('Helvetica').fontSize(8).fillColor('#111').text('Foto del adherible:', 325, y + 8, { lineBreak: false });
+  attFoto(d, uno('foto_adherible') && uno('foto_adherible').buffer, 325, y + 22, 245, 120);
+  y = Math.max(yl, y + 150);
+  d.font('Helvetica').fontSize(8).fillColor('#111').text('Comentario del técnico:', 48, y, { lineBreak: false });
+  d.rect(48, y + 12, 522, 56).lineWidth(.6).strokeColor('#111').stroke();
+  d.fontSize(9).text(t(s.comentario), 54, y + 18, { width: 510, height: 46, ellipsis: true });
+  y = attBand(d, 'DATOS CAMARA', y + 82);
+  yl = y + 26; [['Serie:', s.camSerie], ['Número de SIM', s.sim]].forEach(([l, v]) => { yl = attCampo(d, l, v, 45, yl, 255); });
+  d.font('Helvetica').fontSize(8).fillColor('#111').text('Foto del IMEI y SIM cámara', 325, y + 8, { lineBreak: false });
+  attFoto(d, uno('foto_imei_camara') && uno('foto_imei_camara').buffer, 325, y + 22, 245, 120);
+  y = Math.max(yl, y + 150);
+  const otros = F.campos.filter(c => c.on && !['serie', 'imei', 'sim', 'placas', 'vin', 'camSerie'].includes(c.k) && t(s[c.k]));
+  if (otros.length) { y = attBand(d, 'OTROS DATOS', y + 4) + 4; for (let i = 0; i < otros.length; i += 2) { const yy = y; otros.slice(i, i + 2).forEach((c, j) => { y = attCampo(d, c.label + ':', s[c.k], 45 + j * 280, yy, 245); }); } }
+
+  // Hoja 3: vehículo, partes eléctricas y observaciones
+  d.addPage(); y = attBand(d, 'DATOS GENERALES DEL VEHÍCULO', 30);
+  const caja = (l, v, lx, bx, yy, w) => { d.font('Helvetica').fontSize(8.5).fillColor('#111').text(l, lx, yy + 3, { lineBreak: false }); d.rect(bx, yy, w, 15).lineWidth(.6).strokeColor('#111').stroke(); d.fontSize(8.5).text(t(v), bx + 4, yy + 4, { width: w - 8, lineBreak: false, ellipsis: true }); };
+  caja('Marca:', s.vMarca, 55, 105, y + 2, 160); caja('Modelo:', [s.vModelo, s.vAnio].filter(Boolean).join(' '), 55, 105, y + 17, 160); caja('Tipo:', s.vTipo, 55, 105, y + 32, 160);
+  caja('VIN:', s.vin, 305, 350, y + 4, 160); caja('Placas:', s.placas, 305, 350, y + 19, 160);
+  if (veh) try { d.image(veh, 135, y + 62, { fit: [340, 218], align: 'center' }); } catch (e) {}
+  y += 300;
+  const x0 = 48, w1 = 182, w2 = 32, rh = 15, wt = w1 + 3 * w2;
+  d.rect(x0, y, wt, rh).fill(ATT_CY); d.fillColor('#fff').font('Helvetica').fontSize(8).text('Partes eléctricas funcionando', x0, y + 4, { width: wt, align: 'center', lineBreak: false });
+  d.rect(x0, y + rh, wt, rh).fill(ATT_CY); d.fillColor('#fff').text('Descripción', x0, y + rh + 4, { width: w1, align: 'center', lineBreak: false });
+  ['Sí', 'No', 'N/A'].forEach((h, i) => d.text(h, x0 + w1 + i * w2, y + rh + 4, { width: w2, align: 'center', lineBreak: false }));
+  ELEC.forEach((it, i) => {
+    const yy = y + rh * (i + 2);
+    d.rect(x0, yy, wt, rh).lineWidth(.5).strokeColor('#111').stroke();
+    [w1, w1 + w2, w1 + 2 * w2].forEach(dx => d.moveTo(x0 + dx, yy).lineTo(x0 + dx, yy + rh).stroke());
+    d.font('Helvetica').fontSize(7.5).fillColor('#111').text(it, x0 + 3, yy + 4, { width: w1 - 6, lineBreak: false, ellipsis: true });
+    const c = { 'Sí': 0, 'No': 1, 'N/A': 2 }[(s.elec || {})[it]];
+    if (c !== undefined) d.fontSize(8.5).text('X', x0 + w1 + c * w2, yy + 3.5, { width: w2, align: 'center', lineBreak: false });
   });
-  d.x = 40; d.y = fy + 120;
-  if (s.firmaInfo) d.font('Helvetica').fontSize(7.5).fillColor('#555').text('Firma del cliente capturada de forma remota mediante link seguro el ' + new Date(s.firmaInfo.ts).toLocaleString('es-MX', { timeZone: 'America/Mexico_City' }) + '.', 40, d.y, { width: 532 });
-  if (C.nota) { d.moveDown(0.5); d.font('Helvetica').fontSize(7.5).fillColor('#555').text(C.nota, 40, d.y, { width: 532 }); }
+  const bx = x0 + wt + 22, bw = 570 - bx, bh = rh * (ELEC.length + 2) - 16;
+  d.font('Helvetica').fontSize(8.5).fillColor('#111').text('Observaciones', bx, y + 2, { lineBreak: false });
+  d.rect(bx, y + 16, bw, bh).lineWidth(.6).strokeColor('#111').stroke();
+  d.fontSize(8.5).text(t(s.obsElec), bx + 6, y + 22, { width: bw - 12, height: bh - 12, ellipsis: true });
+
+  // Hoja 4: firmas, nota y evidencias del vehículo
+  d.addPage(); y = 34;
+  [[dataImg(b.firmaCliente), 'Nombre y firma de conformidad del cliente', b.nombreCliente || s.recibe], [dataImg(b.firmaTecnico), 'Nombre y firma del técnico', s.tecnico]].forEach(([img, l, n], i) => {
+    const x = 70 + i * 260, w = 210;
+    if (img) try { d.image(img, x + 25, y, { fit: [160, 64], align: 'center', valign: 'bottom' }); } catch (e) {}
+    d.font('Helvetica').fontSize(8.5).fillColor('#111').text(t(n), x, y + 70, { width: w, align: 'center', lineBreak: false, ellipsis: true });
+    d.moveTo(x, y + 82).lineTo(x + w, y + 82).lineWidth(.6).strokeColor('#111').stroke();
+    d.fontSize(7).text(l, x, y + 86, { width: w, align: 'center', lineBreak: false });
+  });
+  y += 112;
+  d.font('Helvetica').fontSize(7).fillColor('#111').text(NOTA_ODS, 60, y, { width: 492, align: 'center', underline: true }); y = d.y + 4;
+  if (s.firmaInfo) { d.fillColor('#555').text('Firma del cliente capturada de forma remota mediante link seguro el ' + new Date(s.firmaInfo.ts).toLocaleString('es-MX', { timeZone: 'America/Mexico_City' }) + '.', 60, y, { width: 492, align: 'center' }); y = d.y + 2; }
+  if (C.nota) { d.fillColor('#555').text(C.nota, 60, y, { width: 492, align: 'center' }); y = d.y; }
+  if (F.fotos !== false) {
+    const de = ks => ks.flatMap(k => files[k] || []);
+    const otras = Object.keys(files).filter(k => !['foto_adherible', 'foto_imei_camara', 'foto_antes', 'foto_vin', 'foto_despues', 'foto_tablero'].includes(k));
+    y = attEvidencias(d, 'EVIDENCIAS DEL VEHICULO ANTES', de(['foto_antes', 'foto_vin']), y + 16);
+    attEvidencias(d, 'EVIDENCIAS DEL VEHICULO DESPUES', de(['foto_despues', 'foto_tablero', ...otras]), y);
+  }
 }
 
 async function creaPdf(s, pintar) {
