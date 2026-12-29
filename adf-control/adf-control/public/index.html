@@ -252,7 +252,7 @@ const TABS = {
   soporte:[['solic','Solicitudes'],['servicios','Servicios'],['agenda','Agenda'],['almacen','Almacén'],['rma','RMA'],['unidades','Unidades'],['vin','VIN y arnés'],['kpi','KPI'],['salud','Salud de equipos'],['horario','Horario de soporte']],
   tec:[['servicios','Mis servicios'],['capturar','Capturar ODS'],['agenda','Mi agenda'],['almacen','Mi almacén'],['rma','RMA'],['comisiones','Mis comisiones'],['salidas','Salidas en falso'],['traslados','Traslados'],['unidades','Unidades'],['vin','VIN y arnés'],['solic','Solicitudes'],['horario','Horario de soporte']],
   cliente:[['servicios','Mis órdenes'],['agenda','Agenda'],['unidades','Unidades']] };
-const tabsRol = () => TABS[me.rol].filter(([k]) => k !== 'salud' || cfg.geotab);
+const tabsRol = () => TABS[me.rol].filter(([k]) => k !== 'salud' || cfg.geotab || me.rol === 'coord');
 // Menú estilo FLOTAS: grupos del menú lateral, íconos y los 3 accesos del menú de abajo por rol
 const svg = p => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 const IC = {
@@ -1147,31 +1147,61 @@ async function pintaKpi(){
 }
 
 // ---------- Salud de equipos ----------
+let saludBase = 'todas';
 async function pintaSalud(forzar){
-  $('#pane').innerHTML = '<p class="text-slate-500">Consultando Geotab...</p>';
-  try { S.salud = await api('/salud' + (forzar ? '?forzar=1' : '')); } catch(e){ $('#pane').innerHTML = `<div class="card text-red-700">${esc(e.message)}</div>`; return; }
-  if (!S.salud.configurado){ $('#pane').innerHTML = `<div class="card"><h2 class="font-bold text-lg">Salud de equipos</h2><p class="text-sm mt-2">Geotab todavía no está conectado.</p></div>`; return; }
+  $('#pane').innerHTML = '<p class="text-slate-500">Consultando MyGeotab... (la primera vez puede tardar un poco por cada base)</p>';
+  try { S.salud = await api('/salud?base=' + encodeURIComponent(saludBase) + (forzar ? '&forzar=1' : '')); if (me.rol === 'coord') S.gb = await api('/geotab/bases'); }
+  catch(e){ $('#pane').innerHTML = `<div class="card text-red-700">${esc(e.message)}</div>`; return; }
+  if (!S.salud.configurado){ $('#pane').innerHTML = me.rol === 'coord' ? panelBases(true) : `<div class="card"><p class="text-sm">Todavía no hay bases de MyGeotab conectadas. Pídeselo al coordinador.</p></div>`; return; }
   pintaSaludTabla(true);
+}
+function panelBases(abierto){
+  const g = S.gb || { bases:[], cuenta:null }, R = S.salud && S.salud.bases || [];
+  return `<details class="card mb-4" ${abierto ? 'open' : ''}><summary class="font-semibold cursor-pointer">Bases de MyGeotab (${g.bases.length + (g.env ? 1 : 0)})</summary>
+    <p class="svc-s mt-2">Se usa <b>tu propia cuenta de MyGeotab</b> para entrar a todas las bases: no hay que crear usuarios. Solo se leen los equipos y su última comunicación; no se cambia nada en MyGeotab. La contraseña se guarda cifrada.</p>
+    <h3 class="font-semibold mt-4">1. Tu cuenta</h3>
+    ${g.cuenta ? `<div class="invr" style="border:0"><div>✓ ${esc(g.cuenta.user)}</div><button class="btn btn2 btns" data-a="gbCuentaCambia">Cambiar</button></div>` : ''}
+    <div id="gbCuenta" class="${g.cuenta ? 'hidden' : ''}"><div class="grid sm:grid-cols-2 gap-x-4">
+      <div><label class="l">Usuario de MyGeotab (tu correo)</label><input id="gb_u" class="inp" autocomplete="username" value="${esc(g.cuenta ? g.cuenta.user : '')}"></div>
+      <div><label class="l">Contraseña de MyGeotab</label><input id="gb_p" type="password" class="inp" autocomplete="current-password"></div>
+      ${g.bases.length ? '' : '<div><label class="l">Una de tus bases (para probar la cuenta)</label><input id="gb_t" class="inp" placeholder="Ej. flotas_cliente"></div>'}</div>
+      <button class="btn mt-3" data-a="gbCuenta">Guardar cuenta</button>
+      <p class="svc-s mt-2">Si tu cuenta tiene verificación en dos pasos, MyGeotab no deja leer la información de forma automática.</p></div>
+    <h3 class="font-semibold mt-5">2. Tus bases</h3>
+    ${g.env ? `<div class="invr"><div><b>${esc(g.env)}</b><div class="svc-s">Configurada en Render</div></div></div>` : ''}
+    ${g.bases.map(b => { const r = R.find(x => x.id === b.id) || {}; return `<div class="invr"><div><b>${esc(b.nombre)}</b> <span class="svc-s">${esc(b.database)}${b.server !== 'my.geotab.com' ? ' · ' + esc(b.server) : ''}</span>
+      <div class="svc-s">${r.error ? `<span style="color:#b91c1c">Error: ${esc(r.error)}</span>` : r.total != null ? r.total + ' equipos' : 'Sin leer todavía'}</div></div><button class="btn btnr btns" data-a="gbQuita" data-i="${b.id}">Quitar</button></div>`; }).join('') || (g.env ? '' : '<p class="svc-s">Aún no hay bases.</p>')}
+    <div class="grid sm:grid-cols-3 gap-x-4 mt-2">
+      <div><label class="l">Nombre de la base en MyGeotab *</label><input id="gb_db" class="inp" placeholder="Ej. flotas_cliente" autocapitalize="off"></div>
+      <div><label class="l">Cómo la quieres ver (opcional)</label><input id="gb_n" class="inp" placeholder="Ej. Cliente Glizim"></div>
+      <div><label class="l">Servidor (solo si no es my.geotab.com)</label><input id="gb_s" class="inp" placeholder="my.geotab.com"></div></div>
+    <button class="btn mt-3" data-a="gbAgrega">Agregar base</button>
+    <p class="svc-s mt-2">El nombre de la base es el que escribes al entrar a MyGeotab (aparece en la dirección: my.geotab.com/<b>nombre_base</b>).</p></details>`;
 }
 function pintaSaludTabla(full){
   const U = S.salud.unidades, n = U.length, cnt = c => U.filter(u => u.categoria === c).length;
   const ok = cnt('OK'), crit = U.filter(u => u.categoria.startsWith('Crítico')).length;
-  const q = saludQ.toLowerCase(), l = U.filter(u => (!saludCat || u.categoria === saludCat) && (!q || [u.nombre, u.serie, u.vin, u.placas].join(' ').toLowerCase().includes(q)));
-  if (full) $('#pane').innerHTML = `<div class="grid grid-cols-3 gap-3 mb-3">
+  const q = saludQ.toLowerCase(), l = U.filter(u => (!saludCat || u.categoria === saludCat) && (!q || [u.nombre, u.serie, u.vin, u.placas, u.base].join(' ').toLowerCase().includes(q)));
+  const B = S.salud.bases || [], conErr = B.filter(b => b.error);
+  if (full) $('#pane').innerHTML = `${me.rol === 'coord' ? panelBases(false) : ''}
+    ${B.length > 1 ? `<div class="flex flex-wrap gap-2 mb-3"><span class="chip ${saludBase === 'todas' ? 'on' : ''}" data-a="saludBase" data-b="todas">Todas las bases</span>${B.map(b => `<span class="chip ${saludBase === b.id ? 'on' : ''}" data-a="saludBase" data-b="${esc(b.id)}">${esc(b.nombre)}${b.total != null ? ' (' + b.total + ')' : ''}</span>`).join('')}</div>` : ''}
+    ${conErr.length ? `<div class="aviso">No se pudo leer: ${conErr.map(b => `<b>${esc(b.nombre)}</b> (${esc(b.error)})`).join(' · ')}</div>` : ''}
+    <div class="grid grid-cols-3 gap-3 mb-3">
       <div class="card"><div class="text-xs text-slate-500">Unidades totales</div><div class="text-2xl font-bold">${n}</div></div>
       <div class="card"><div class="text-xs text-slate-500">GPS al día</div><div class="text-2xl font-bold">${n ? Math.round(ok * 100 / n) : 0}%</div></div>
       <div class="card"><div class="text-xs text-slate-500">Críticas GPS</div><div class="text-2xl font-bold">${crit}</div></div></div>
     <div class="card"><div class="flex flex-wrap gap-2 items-center mb-3">
       <span class="chip ${saludCat === '' ? 'on' : ''}" data-a="saludCat" data-c="">Todas (${n})</span>
       ${cfg.categorias.map(([c, d]) => `<span class="chip ${saludCat === c ? 'on' : ''}" data-a="saludCat" data-c="${c}" title="${esc(d)}">${c} (${cnt(c)})</span>`).join('')}
-      <input id="sq" class="inp" style="max-width:240px;margin-left:auto" placeholder="Buscar unidad, serie, VIN..." value="${esc(saludQ)}">
+      <input id="sq" class="inp" style="max-width:240px;margin-left:auto" placeholder="Buscar unidad, serie, VIN, base..." value="${esc(saludQ)}">
       <button class="btn btn2 btns" data-a="saludXls">Excel</button><button class="btn btn2 btns" data-a="saludRef">Actualizar</button></div>
       <p class="text-xs text-slate-500 mb-2">Actualizado: ${fmtTs(S.salud.actualizado)} · se refresca cada 60 minutos.</p>
       <div id="stbl" class="wrap"></div></div>`;
+  var multi = saludBase === 'todas' && (S.salud.bases || []).length > 1;
   document.querySelectorAll('[data-a="saludCat"]').forEach(e => e.classList.toggle('on', e.dataset.c === saludCat));
   const sq = $('#sq'); if (sq && !sq._b){ sq._b = 1; sq.addEventListener('input', e => { saludQ = e.target.value; pintaSaludTabla(false); }); }
-  $('#stbl').innerHTML = `<table><thead><tr><th>Unidad</th><th>Serie</th><th>VIN</th><th>Placas</th><th>Última comunicación</th><th>Días</th><th>Categoría</th></tr></thead><tbody>
-    ${l.slice(0, 1000).map(u => `<tr><td>${esc(u.nombre)}</td><td>${esc(u.serie)}</td><td>${esc(u.vin)}</td><td>${esc(u.placas)}</td><td>${fmtTs(u.ultima && Date.parse(u.ultima))}</td><td>${u.dias ?? '—'}</td><td>${bd(u.categoria)}</td></tr>`).join('') || '<tr><td colspan="7" class="text-slate-500">Sin resultados.</td></tr>'}</tbody></table>`;
+  $('#stbl').innerHTML = `<table><thead><tr>${multi ? '<th>Base</th>' : ''}<th>Unidad</th><th>Serie</th><th>VIN</th><th>Placas</th><th>Última comunicación</th><th>Días</th><th>Categoría</th></tr></thead><tbody>
+    ${l.slice(0, 1000).map(u => `<tr>${multi ? `<td>${esc(u.base)}</td>` : ''}<td>${esc(u.nombre)}</td><td>${esc(u.serie)}</td><td>${esc(u.vin)}</td><td>${esc(u.placas)}</td><td>${fmtTs(u.ultima && Date.parse(u.ultima))}</td><td>${u.dias ?? '—'}</td> <td>${bd(u.categoria)}</td></tr>`).join('') || '<tr><td colspan="8" class="text-slate-500">Sin resultados.</td></tr>'}</tbody></table>`;
 }
 
 // ---------- Configuración (coordinador): identidad, logo y formatos de orden ----------
@@ -1395,9 +1425,17 @@ const A = {
     try { await api('/usuarios/' + encodeURIComponent(d.u), { method:'DELETE' }); cerrar(); toast('Usuario eliminado'); await cargaUsuarios(); pintaUsers(); } catch(e){ toast(e.message, 1); } },
   kpiP: d => { kpiP = d.p; pintaKpi(); }, kpiAplica: () => { kpiD = $('#kd').value; kpiH = $('#kh').value; pintaKpi(); },
   agP: d => { agP = d.p; pintaAgLista(); },
-  saludCat: d => { saludCat = d.c; pintaSaludTabla(false); }, saludRef: () => pintaSalud(true),
-  saludXls: () => { const q = saludQ.toLowerCase(); bajaXlsx((S.salud.unidades || []).filter(u => (!saludCat || u.categoria === saludCat) && (!q || [u.nombre, u.serie, u.vin, u.placas].join(' ').toLowerCase().includes(q)))
-    .map(u => ({ Unidad:u.nombre, Serie:u.serie, VIN:u.vin, Placas:u.placas, 'Última comunicación':u.ultima || '', Días:u.dias ?? '', Categoría:u.categoria })), 'Salud', 'salud_equipos.xlsx'); },
+  saludCat: d => { saludCat = d.c; pintaSaludTabla(false); }, saludBase: d => { saludBase = d.b; saludCat = ''; pintaSalud(); },
+  gbCuentaCambia: () => $('#gbCuenta').classList.remove('hidden'),
+  gbCuenta: async (d, e, b) => { b.disabled = true; b.textContent = 'Probando...';
+    try { await api('/geotab/cuenta', { method:'PUT', body:{ user:$('#gb_u').value, password:$('#gb_p').value, database:($('#gb_t') || {}).value || '' } }); toast('Cuenta guardada'); pintaSalud(); }
+    catch(err){ toast(err.message, 1); b.disabled = false; b.textContent = 'Guardar cuenta'; } },
+  gbAgrega: async (d, e, b) => { b.disabled = true; b.textContent = 'Probando...';
+    try { await api('/geotab/bases', { method:'POST', body:{ database:$('#gb_db').value, nombre:$('#gb_n').value, server:$('#gb_s').value } }); toast('Base agregada'); try { cfg = await api('/config'); } catch(_){} pintaSalud(); }
+    catch(err){ toast(err.message, 1); b.disabled = false; b.textContent = 'Agregar base'; } },
+  gbQuita: async d => { if (!confirm('¿Quitar esta base? (no se borra nada en MyGeotab)')) return; try { await api('/geotab/bases/' + d.i, { method:'DELETE' }); if (saludBase === d.i) saludBase = 'todas'; pintaSalud(); } catch(e){ toast(e.message, 1); } }, saludRef: () => pintaSalud(true),
+  saludXls: () => { const q = saludQ.toLowerCase(); bajaXlsx((S.salud.unidades || []).filter(u => (!saludCat || u.categoria === saludCat) && (!q || [u.nombre, u.serie, u.vin, u.placas, u.base].join(' ').toLowerCase().includes(q)))
+    .map(u => ({ Base:u.base, Unidad:u.nombre, Serie:u.serie, VIN:u.vin, Placas:u.placas, 'Última comunicación':u.ultima || '', Días:u.dias ?? '', Categoría:u.categoria })), 'Salud', 'salud_equipos.xlsx'); },
   guardaCfg: (d, e, b) => guardaCfg(b), subeLogo: (d, e, b) => subeLogo(b),
   quitaLogo: async () => { try { await api('/config/logo', { method:'DELETE' }); toast('Logo quitado'); pintaConfig(); } catch(e){ toast(e.message, 1); } },
   addFmt: () => { guardaId(); cfgEdit.push(nuevoFormato()); pintaConfig(); },
